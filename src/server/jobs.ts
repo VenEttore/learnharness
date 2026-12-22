@@ -72,6 +72,7 @@ import type { TurnInput, UserSteerInput } from "../core/input-events.ts";
 import { hasUnresolvedQuestion, endsInDismissal, endsInQuestionRecovery, newUserSteer, probeHandoffOwed, type LhMessage } from "../core/native-messages.ts";
 import { prepareSubmissionImages, submissionImagePolicyKey } from "./submission-images.ts";
 import { fireJobAbort, isJobLive } from "../agent/subagents/aborts.ts";
+import { isBotRun } from "./bot-run.ts";
 import { stores, effectiveSettings } from "./stores.ts";
 import { resolveConversationSpec } from "../core/settings-resolution.ts";
 import { connectionBackgroundAllowed, isSubscriptionProvider, onSubscriptionChange } from "../agent/subscription-connections.ts";
@@ -786,7 +787,7 @@ export function recoverStaleJobs(): void {
 	try {
 		for (const chat of stores.chatStore.listChats()) {
 			// Fork, ADR 0001: a bot-run lesson never re-runs a sub-agent or wakes a model.
-			if (chat.driver !== undefined) continue;
+			if (isBotRun(chat)) continue;
 			for (const job of stores.jobStore.listJobs(chat.id)) {
 				if (isJobLive(job.id)) continue; // never re-run beside live computation
 				if (!stores.chatStore.getChat(job.chatId)) continue;
@@ -849,7 +850,7 @@ export function listJobs(chatId: string): JobRecord[] {
 	if (!isTurnRunning(chatId) && !state().failedHandoffs.has(chatId)) {
 		const record = stores.chatStore.getChat(chatId);
 		// Fork, ADR 0001: a bot-run lesson has no model to wake for planning.
-		if (record && record.driver === undefined && restoreProbeHandoff(chatId, record.messages)) {
+		if (record && !isBotRun(record) && restoreProbeHandoff(chatId, record.messages)) {
 			restorePendingDeliveries(chatId);
 			void pump(chatId);
 		}

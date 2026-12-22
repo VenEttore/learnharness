@@ -116,3 +116,14 @@ The merged tree and the clean v0.9.3 checkout report the same totals: 2 critical
 | high | `zod`, `chromium-bidi`, `puppeteer-core` | `puppeteer-core` (direct) | Yes |
 
 The plugin folders have their own lock files. None has a critical finding. High: `ws` in `coding-questions`, `drawing-pad`, `rich-code-blocks` and `ui-showcase` (from `puppeteer-core` and `@earendil-works/pi-ai`); `parse5`, `jsdom`, `domutils` and `css-select` in `rich-code-blocks` (from `isomorphic-tikzjax`); the `linkedom` and `puppeteer-core` groups again in `ui-showcase`.
+
+### 2026-12-22, sub-orchestrator: code-review round 1 pass 1 on c28cd013: passed
+
+Seats: Standards and Spec, both SWE-2.1 (thought level high). Change size: too large to read in one sitting (900 files). A split is not possible, because the ticket is one upstream merge. The seats reviewed the lines that differ from both parents.
+
+- Standards: 0 hard violations, 2 judgement calls.
+  - The check for a bot-run lesson was written out in two places in `src/server/jobs.ts`. Fixed: `jobs.ts` now calls `isBotRun` (mechanism: repeated-bot-run-check). `extraction.ts` keeps its own check, because agent code does not import server code.
+  - The extraction guard returns the status `nothing_uncovered` for a lesson that has unread text. Kept. A new status needs edits to upstream's type and route, and the route's answer (`started: false`) is true.
+- Spec: 0 findings.
+
+Full suite at c28cd013: 7256 tests, 7227 pass, 25 fail, 4 skipped. Clean v0.9.3 on this host: 6933 tests, 6904 pass, 25 fail, 4 skipped. The two lists of failures are the same (`check-baseline.txt`). One run each. With each of the three new or moved guards removed in turn, its test fails.
