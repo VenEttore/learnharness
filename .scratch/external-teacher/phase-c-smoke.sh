@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Phase C smoke run (ticket 14). Starts LearnHarness with the start lines
-# from docs/external-teacher.md section 1, with the data dir and log in a
-# fresh temp directory, then teaches a scripted no-key lesson through `lh`
+# from docs/external-teacher.md section 1, with the data dir, the key file
+# (LH_AUTH_FILE) and the log in a fresh temp directory, then teaches a scripted no-key lesson through `lh`
 # using the guide's JSON examples as written. The learner's input goes
 # through the page's own routes (POST /api/chat, the dismiss route).
 #
@@ -84,8 +84,8 @@ say "1. Start LearnHarness (guide section 1, step 4; paths under $TMP)"
 if ss -ltn | grep -q "[:.]$PORT "; then echo "port $PORT is busy; pass another port"; exit 1; fi
 unset LH_DESKTOP_SERVER LH_DESKTOP_API_SECRET
 unset ANTHROPIC_AUTH_TOKEN ANTHROPIC_OAUTH_TOKEN AZURE_OPENAI_API_KEY GOOGLE_CLOUD_API_KEY CLOUDFLARE_API_KEY COPILOT_GITHUB_TOKEN
-mkdir -p "$DATA"
-LH_DATA_DIR="$DATA" LH_IGNORE_ENV_KEYS=1 nohup npx next dev -H 127.0.0.1 -p "$PORT" > "$LOG" 2>&1 &
+mkdir -p "$DATA" "$TMP/lh-auth"
+LH_DATA_DIR="$DATA" LH_AUTH_FILE="$TMP/lh-auth/auth.json" LH_IGNORE_ENV_KEYS=1 nohup npx next dev -H 127.0.0.1 -p "$PORT" > "$LOG" 2>&1 &
 SERVER_PID=$!
 echo "server pid $SERVER_PID"
 ls -a "$REPO" | grep -E '^\.env' && bad ".env file in the repo" || ok "no .env* file in the repo"
@@ -385,6 +385,18 @@ graph_status() { curl -s "$LH_URL/api/graph/status" -H "Origin: $LH_URL" | jq '.
 # ring: the lesson page's coverage numbers (GET /api/chats/:id .coverage).
 ring() { curl -s "$LH_URL/api/chats/$L" -H "Origin: $LH_URL" | jq -c '.coverage | {uncoveredCount, uncoveredTokens}'; }
 lh_run 0 '.ok and .sessions==[]' graph sessions
+# The page's Extract control and its job poll (ticket 37). On an ordinary
+# lesson with no model the first answers 503 models_not_configured.
+before="$(sha256sum < "$DATA/chats/$L.json")"
+printf '$ page POST /api/graph/coverage/extract {"chatId":"%s"}\n' "$L"
+reply="$(curl -s -w '\n%{http_code}' -X POST "$LH_URL/api/graph/coverage/extract" -H 'Content-Type: application/json' -H "Origin: $LH_URL" --data "{\"chatId\":\"$L\"}")"
+printf '%s\n' "$reply"
+[ "$(tail -n1 <<<"$reply")" = 200 ] && jq -e '.started==false' >/dev/null 2>&1 <<<"$(sed '$d' <<<"$reply")" && ok "the Extract control starts no extraction on a bot-run lesson" || bad "Extract control: $reply"
+printf '$ page GET /api/jobs?chatId=%s\n' "$L"
+reply="$(curl -s -w '\n%{http_code}' "$LH_URL/api/jobs?chatId=$L" -H "Origin: $LH_URL")"
+printf '%s\n' "$reply"
+[ "$(tail -n1 <<<"$reply")" = 200 ] && jq -e '.jobs==[]' >/dev/null 2>&1 <<<"$(sed '$d' <<<"$reply")" && ok "the job poll lists no job" || bad "job poll: $reply"
+[ "$(sha256sum < "$DATA/chats/$L.json")" = "$before" ] && ok "the chat file is unchanged" || bad "the Extract control or the job poll changed the chat file"
 REV0="$(graph_status)"; RING0="$(ring)"
 echo "graphDataRevision $REV0, ring $RING0"
 jq -e '.uncoveredCount > 0' >/dev/null <<<"$RING0" && ok "the ring shows unread teacher text before findings" || bad "ring before findings: $RING0"

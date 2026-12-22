@@ -162,7 +162,7 @@ EOF
 
 A plan that does not parse, or has a cycle, is refused with `invalid` and the problems. If a node id appears twice, the nodes merge and keep the first title given. A node written only as a bare id takes its id as its title. Send `plan` again whenever the map is wrong, in the plan or teach phase, while no question is open (an open question refuses it with `open_question`). The new map replaces the old one.
 
-After a replace, tell the learner in chat that the plan changed. The lesson page shows the new map below the old one within a few seconds, and marks the old one "Replaced by a later plan". An open card redraws itself when the lesson changes, but reload it (or open it fresh) before you read or screenshot it, so you know it shows the new plan. Don't use the plan's `version` to spot a change: it stays 1 on every replace, as LearnHarness's own `plan_init` does. Compare the nodes in `lh show`'s `plan` instead.
+After a replace, tell the learner in chat that the plan changed. The lesson page shows the new map below the old one within a few seconds. Nothing marks the old map, so say that the lowest map is the current one. An open card redraws itself when the lesson changes, but reload it (or open it fresh) before you read or screenshot it, so you know it shows the new plan. Don't use the plan's `version` to spot a change: it stays 1 on every replace, as LearnHarness's own `plan_init` does. Compare the nodes in `lh show`'s `plan` instead.
 
 Then ask, and wait for the answer:
 
@@ -240,7 +240,7 @@ A learner on a phone can still reach the lesson page through Take over, but driv
 4. Never say or hint whether a pick is right before its confidence is in. The learner wants it that way, and the confidence only counts when it comes first.
 5. Save it with `lh submit`, silently: don't announce the save ("Got pick 2 at 70, saving"). Then grade from the answer item its reply carries.
 
-Picks are option numbers, read and sent by number, not by label: the number the learner saw, which is `number` in `openQuestion.options`. `probe` and `quiz` options are shuffled, and `openQuestion.input` and the question's call in `messages` keep your authored order, so never number options from those. `ask` options keep your order.
+Picks are option numbers, read and sent by number, not by label: the number the learner saw, which is `number` in `openQuestion.options`. The lesson page letters the options of a single-select question in the same order, so a learner who reads the page and says A means 1, B means 2. `probe` and `quiz` options are shuffled, and `openQuestion.input` and the question's call in `messages` keep your authored order, so never number options from those. `ask` options keep your order.
 
 ```bash
 lh submit "$L" --after "$C" <<'EOF'
@@ -329,7 +329,7 @@ The cursor rules above are mechanics. For how to probe, plan and teach, read Lea
 - `src/agent/system-prompt.md`: the shared base, voice and philosophy.
 - `src/agent/prompts/prober/10-probe-doctrine.md`: the probe.
 - `src/agent/prompts/teacher/`: `05-method.md`, `10-planning.md`, `20-teaching.md`, `28-predictions.md`, `30-question-principles.md`. Skip `40-jobs.md` and `50-demos.md`, which cover tools you lack. `20-teaching.md` says `ask_user_question` arrives behind the "Check your understanding" button. On the page it arrives open; only a teach-phase `quiz` or `explain` of type `check` sits behind the button.
-- `src/agent/prompts/shared/`: `10-voice.md`, `15-accuracy.md`, `16-mental-model.md`, `20-question-tools.md`, `25-confidence.md`, `40-formatting.md`. `30-learner-files.md` covers tools you lack.
+- `src/agent/prompts/shared/`: `10-voice.md`, `15-accuracy.md`, `16-mental-model.md`, `17-learning-evidence.md`, `20-question-tools.md`, `25-confidence.md`, `40-formatting.md`. `18-saved-session-evidence.md` (`grep_sessions`, `query_sessions`) and `30-learner-files.md` cover tools you lack.
 - `src/agent/subagents/extraction.ts`: the extractor's and the auditor's instructions (`EXTRACTOR_INSTRUCTIONS`, `AUDITOR_INSTRUCTIONS`) and their tools' schemas (`sessionFindingsSchema` for `submit_findings`, `auditSchema` for `submit_review`), for lesson close. The file builds the extractor's text from pieces, so read the assembled copy that `lh extract-view` returns in `method` (section 7).
 
 | LearnHarness tool | `lh` command |

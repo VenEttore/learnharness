@@ -160,6 +160,8 @@ describe("lh submit", () => {
 			tool: "probe",
 			questionText: PROBE.question,
 			options: card.options.map((o) => ({ index: o.number, label: o.label })),
+			// The page's letters: A is the first option shown, by its authored place.
+			optionOrder: Object.fromEntries(card.options.map((o, i) => ["ABCD"[i], PROBE.options.findIndex((p) => p.label === o.label) + 1])),
 			dontKnow: false,
 			answers: [{ index: pick, label: "About $\\log_2 n$", value: "log" }],
 			thinking: "each step halves $n$",

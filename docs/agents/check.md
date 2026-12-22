@@ -12,7 +12,10 @@ npm run plugins:setup
 The check:
 
 ```
-npm run typecheck && npm run lint && NODE_ENV=test npx tsx --test tests/*.test.ts tests/*.test.tsx
+export NODE_OPTIONS=--max-old-space-size=4096
+npm run typecheck && npm run lint && NODE_ENV=test npx tsx --test --test-concurrency=2 tests/*.test.ts tests/*.test.tsx
 ```
+
+Since upstream 0.9.3 the typecheck needs more heap than Node's default on a machine with about 11 GB of memory (the default there is about 2.2 GB, and `tsc` stops with "heap out of memory", exit 134). The first line raises it.
 
 `npm test` runs the same suite, but its `NODE_ENV=test` prefix fails under npm's default Windows shell (cmd.exe). Run the test command directly from bash instead.

@@ -65,7 +65,7 @@ async function card(id: string): Promise<Document> {
 
 const byTestId = (doc: Document, id: string) => doc.querySelector(`[data-testid="${id}"]`);
 const tex = (root: ParentNode | null) =>
-	[...(root?.querySelectorAll('annotation[encoding="application/x-tex"]') ?? [])].map((n) => n.textContent);
+	[...(root?.querySelectorAll(".katex[data-tex]") ?? [])].map((n) => n.getAttribute("data-tex"));
 const optionNumbers = (doc: Document) =>
 	[...doc.querySelectorAll('[data-testid="card-option"]')].map((li) => li.getAttribute("data-number"));
 const optionTex = (doc: Document) => [...doc.querySelectorAll('[data-testid="card-option"]')].map((li) => tex(li).join(" "));

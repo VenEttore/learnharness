@@ -11,8 +11,8 @@
  * page shows in its malformed box (malformedQuestionsOf), which the card
  * marks `malformed`. Option numbers follow the order the page shows:
  * quiz-kind options (quiz and probe) are shuffled by call id, ask options
- * keep their authored order. `displayedQuestionOptions` is that order,
- * shared with the question dock so the two can never disagree.
+ * keep their authored order. Upstream's `questionDisplayOptions` is that
+ * order, shared with the question dock so the two can never disagree.
  */
 import type { AssistantMessage } from "@earendil-works/pi-ai";
 import { derivePlanStatusesLh } from "./contracts.ts";
@@ -20,20 +20,8 @@ import type { PlanTree } from "./contracts.ts";
 import { failedOutputCallIds, malformedQuestionsOf, pendingQuestionOf, userFacingTextOf, type LhMessage } from "./native-messages.ts";
 import { QUESTION_TOOLS, toolQuestionKind } from "./pending.ts";
 import { phaseAt3Lh, type Phase3 } from "./phases.ts";
-import { normalizeOptions, normalizeQuizType, seededRandom, shuffleOptions, type QuestionKind, type QuestionMode, type QuizOption } from "./question-core.ts";
+import { normalizeQuizType, questionDisplayOptions, type QuestionKind, type QuestionMode, type QuizOption } from "./question-core.ts";
 import { parseAskInput, parseExplainInput, parseQuizInput } from "./tool-parts.ts";
-
-/** The options in the order the question dock shows them. Quiz-kind
- *  options are shuffled, seeded by the call id, so position never leaks
- *  correctness and server and client agree; ask options keep authored
- *  order. */
-export function displayedQuestionOptions(
-	kind: QuestionKind,
-	toolCallId: string,
-	options: QuizOption[],
-): QuizOption[] {
-	return kind === "quiz" && options.length > 0 ? shuffleOptions(options, seededRandom(toolCallId)) : options;
-}
 
 export interface QuestionCardOption {
 	/** 1-based, in display order: the number the learner replies with. */
@@ -197,7 +185,7 @@ function numberedOptionsOf(
 			: kind === "ask" && rawOptions?.length ? (multi ? "multi-select" : "single-select")
 				: "text";
 	if (mode === "text") return { mode, options: [] };
-	const options = displayedQuestionOptions(kind, toolCallId, normalizeOptions(rawOptions ?? []));
+	const { options } = questionDisplayOptions(rawOptions, kind, multi, toolCallId);
 	// Quiz options never show a description.
 	return {
 		mode,

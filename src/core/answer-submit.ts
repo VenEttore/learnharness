@@ -8,7 +8,7 @@
  *   builds it through this function), so the answer record `buildAnswer`
  *   makes from it is the page's record, grading and the option snapshot
  *   included. Options come in the order the dock and the question card
- *   show them (`displayedQuestionOptions`), so a learner's "2" means the
+ *   show them (`questionDisplayOptions`), so a learner's "2" means the
  *   card's option 2.
  * - `planSubmit` reads the lesson as `lh show` returns it and decides:
  *   refuse, report a repeat (the same answer already saved: a retried
@@ -19,8 +19,7 @@
  * scripts/lh.mjs is plain Node with no build step, so it loads this file
  * through tsx (`tsImport`), a dev dependency `npm ci` installs.
  */
-import { buildAnswer, compactAnswerForModel, CONFIDENCE_STOPS, dismissedAnswer, normalizeOptions, normalizeQuizType, resolveCorrect, type AnswerRequest, type AskToolInput, type ExplainToolInput, type QuestionAnswerData, type QuestionData, type QuestionMode, type QuizToolInput } from "./question-core.ts";
-import { displayedQuestionOptions } from "./question-card.ts";
+import { buildAnswer, compactAnswerForModel, CONFIDENCE_STOPS, dismissedAnswer, normalizeQuizType, questionDisplayOptions, resolveCorrect, type AnswerRequest, type AskToolInput, type ExplainToolInput, type QuestionAnswerData, type QuestionData, type QuestionMode, type QuizToolInput } from "./question-core.ts";
 import { QUESTION_TOOLS, toolQuestionKind } from "./pending.ts";
 import { parseAskInput, parseExplainInput, parseQuizInput } from "./tool-parts.ts";
 
@@ -47,12 +46,9 @@ export function questionDataOf(
 					? "multi-select"
 					: "single-select"
 				: "text";
-	const options = normalizeOptions(
-		(quizInput?.options ?? askInput?.options ?? []) as { label: string; value?: string }[],
-	);
-	// Fork (external-teacher 22): the shared order, so the question card
-	// at /chat/<id>/card numbers options exactly as the dock shows them.
-	const ordered = displayedQuestionOptions(kind, toolCallId, options);
+	// The shared order and letters (D4), so the card at /chat/<id>/card and
+	// `lh` number options exactly as the dock shows them.
+	const { options: ordered, optionOrder } = questionDisplayOptions(quizInput?.options ?? askInput?.options, kind, multi, toolCallId);
 	const q: QuestionData = {
 		id: toolCallId,
 		kind,
@@ -63,6 +59,7 @@ export function questionDataOf(
 		context: input.details,
 		mode,
 		options: ordered,
+		optionOrder,
 		createdAt: new Date().toISOString(),
 	};
 	if (quizInput) {

@@ -22,17 +22,97 @@ Settled decisions:
 
 ## Work
 
-- [ ] `git merge --no-ff v0.9.3`. For each conflict, record the file and the choice in the ticket.
-- [ ] Keep the fork's guards: the bot-run early return in chat-handler.ts, the auto-wake gate in session-core.ts, the send path in chat.tsx, `driver` and `externalKey` on chat records, the graph `source` tag, the findings route's use of the merger (src/core/graph.ts changed upstream).
-- [ ] List every upstream path between v0.6.1 and v0.9.3 that can call a model or continue a lesson (for example the Antigravity provider, saved-session queries, plugin agents and workers, community plugins, speech-to-text). Show that a bot-run lesson cannot reach a model through each one. Add a test for each path that needs a guard.
-- [ ] Report every change to the saved format of chats, graph files or settings, and whether the 0.5.0 build (the one on the box) can read them.
-- [ ] `lh extract-view` returns the current upstream extractor and auditor instructions, and `lh findings` accepts what they produce.
-- [ ] Correct docs/external-teacher.md only where this merge makes it wrong (start commands, prompt file names, tool names). Ticket 41 rewrites the guide.
-- [ ] Update phase-c-smoke.sh for the merged behaviour.
-- [ ] Run `npm audit` and list the critical and high findings with the package that brings in each one. Do not fix them.
+- [x] `git merge --no-ff v0.9.3`. For each conflict, record the file and the choice in the ticket.
+- [x] Keep the fork's guards: the bot-run early return in chat-handler.ts, the auto-wake gate in session-core.ts, the send path in chat.tsx, `driver` and `externalKey` on chat records, the graph `source` tag, the findings route's use of the merger (src/core/graph.ts changed upstream).
+- [x] List every upstream path between v0.6.1 and v0.9.3 that can call a model or continue a lesson (for example the Antigravity provider, saved-session queries, plugin agents and workers, community plugins, speech-to-text). Show that a bot-run lesson cannot reach a model through each one. Add a test for each path that needs a guard.
+- [x] Report every change to the saved format of chats, graph files or settings, and whether the 0.5.0 build (the one on the box) can read them.
+- [x] `lh extract-view` returns the current upstream extractor and auditor instructions, and `lh findings` accepts what they produce.
+- [x] Correct docs/external-teacher.md only where this merge makes it wrong (start commands, prompt file names, tool names). Ticket 41 rewrites the guide.
+- [x] Update phase-c-smoke.sh for the merged behaviour.
+- [x] Run `npm audit` and list the critical and high findings with the package that brings in each one. Do not fix them.
 
 ## Check
 
 The command in docs/agents/check.md, and `bash .scratch/external-teacher/phase-c-smoke.sh <port>` PASS. Compare failures with a clean v0.9.3 checkout on the same machine. The merge must add none.
 
 ## Comments
+
+### 2026-12-22, sub-orchestrator: merge of v0.9.3
+
+One merge, `git merge --no-ff v0.9.3` (0f4252e2), into 976d8d27. Each conflict and the choice:
+
+| File | Choice |
+|---|---|
+| `app/chat/[id]/page.tsx` | Upstream's page, plus the `botRun` prop. |
+| `components/chat.tsx` (7 hunks) | Upstream's transcript renderer. Kept: the bot-run send path (no key or model check, no wait for a turn), no side-question entry, no setup prompt. Dropped: the "Replaced by a later plan" mark. It was polish, and it cost a conflict in the renderer that upstream rewrote. |
+| `components/extraction-coverage.tsx` (3) | Upstream's file. It reads the coverage again on each activity event, and `lh findings` sends one. The fork's `components/graph-data-tick.ts` is deleted. |
+| `components/graph-view.tsx` | Both. Upstream's load-error check, and the fork's redraw when the graph data changes. |
+| `components/question-dock.tsx` (2) | The fork's `questionDataOf`, with upstream's option letters. |
+| `components/session.ts` | Both options, `botRun` and `selectedModel`. |
+| `docs/plugin-api/README.md` | Generated again from the merged types. |
+| `src/agent/subagents/extraction.ts` | Upstream's split into `startExtraction` and `runExtraction`. The bot-run guard moved to `startExtraction`, because the Extract control now calls that function directly. |
+| `src/server/chat-handler.ts` | Upstream's imports and the bot-run import. The bot-run early return is still the first step after the record is read. |
+| `src/store/chats.ts` (2) | Upstream's file, with `driver` and `externalKey` on create. D2: no chat save uses the in-place fallback. |
+| `tests/chat-dev-render.test.tsx` (5) | Upstream's file. |
+
+Changes that git did not mark as conflicts:
+
+- D4: upstream now returns the options and their letters from `questionDisplayOptions`. The card and `lh submit` use that function. The stored answer carries `optionOrder`, as an answer from the page does.
+- `components/question-card.tsx` uses upstream's new plan layout, which measures the real font. The card still hides a map with labels below 10 px.
+- `lh extract-view` and `lh findings` now make batches with the learner's extraction chunk setting. Upstream 0.9.3 gives that setting to its own extractor. Before, only the factory value (4096) was in use.
+- `docs/agents/check.md` raises the Node heap for the typecheck. The clean v0.9.3 checkout also stops with exit 134 at the default heap on this host.
+
+### 2026-12-22, sub-orchestrator: paths that can call a model, v0.6.1 to v0.9.3
+
+A code reading of all 56 routes under `app/api`, the startup hook and the timers. No provider was contacted.
+
+| Path | What stops a bot-run lesson | Test |
+|---|---|---|
+| Page input, continue, retry, a wake with queued messages, compaction, extraction after a turn, teacher tools, plugin teacher tools, plugin background tools | The early return in `chat-handler.ts`. All of these run only inside a turn. | `bot-run-page-input`, `bot-run-session` |
+| Automatic `continue` from the page | The `botRun` gate in `session-core.ts`. | `bot-run-lesson-page`, `bot-run-session` |
+| `POST /api/graph/coverage/extract` (changed: calls `startExtraction`) | New guard position in `startExtraction`, before the provider catalog refresh. | `bot-run-extraction`, smoke step 9c |
+| New: the job poll restores a lost probe handoff and wakes the teacher | New guard in `listJobs`. The early return also refuses the wake. | New `bot-run-jobs` |
+| Stale-job recovery (job poll; new: the activity feed also starts it) | New guard in `recoverStaleJobs`. | New `bot-run-jobs` |
+| Side questions, and the Antigravity resume inside them | The refusal in `side-chat.ts` (422 `bot_run_lesson`), before and after the wait. | `bot-run-side-questions` |
+| Plugin question and problem answers, plugin question dismissal | 422 `bot_run_lesson` (D5). | `bot-run-side-questions`, `bot-run-page-input` |
+| Antigravity, Claude Code, ChatGPT and direct API engines | They run only when a path above starts them. | Same tests |
+| Saved-session queries (`query_sessions`, `grep_sessions`) | They call no model. Only a model turn can use them. | None needed |
+| Community plugin catalog, remote model catalog, STT settings routes | They call no model. The model catalog reads metadata from pi.dev at startup, with or without a bot-run lesson. | None needed |
+
+Two groups have no lesson id, so no lesson guard can apply. A bot-run lesson does not start them:
+
+- Notes import (`POST /api/graph/import`) and plugin services (`inference`, `agents`, `workers`). A person imports a file or uses a plugin. No plugin in this repo calls these services on its own.
+- Dictation (`/api/stt/*`). The learner presses the microphone, and a speech model writes the text into the box. The fork had this before the merge. New in 0.9.3: OpenAI, Groq, a custom server and a local model. With no key, dictation does not run. It is input, not teaching, so it stays.
+
+### 2026-12-22, sub-orchestrator: saved formats
+
+0.5.0 is the build on the box. No format changed its version between 0.6.1 and 0.9.3.
+
+| File | Change | Can 0.5.0 read it |
+|---|---|---|
+| `chats/<id>.json` | The version went from 1 to 2 in 0.6.x. A file gets version 2 when 0.9.3 saves it. New fields: `sideChats`, answer `images`, and in 0.9.x `optionOrder`, `cliContextUsed`, `antigravityResume`. | No. 0.5.0 hides the lesson from the list and refuses to save it. The file stays on disk. |
+| `chats/<id>.json` that 0.9.3 did not save | None. | Yes. |
+| `graph/*.jsonl`, `positions.json`, sources | No change. | Yes. |
+| `settings.json` | New keys: theme, colors, transcript width, compact list, expand by default, dictation engine, `sideQuestion` role, worker concurrency, DeepSeek search. | Yes. The next save by 0.5.0 removes the new keys. |
+| `auth.json` | New object value `LH_CUSTOM_STT_AUTH`, and new Qwen plan names. | Yes. The next key save by 0.5.0 removes the object value. |
+| `jobs/<id>.json` | New kind `plugin`, new delivery kind `failure`, new result fields. | Yes. Plugin jobs end in an error. A bot-run lesson has no jobs. |
+| `plugins/<id>/agents`, `plugins/<id>/tasks`, `themes/`, `model-catalog.json`, `dictation/models/` | New files. | Ignored. |
+
+0.9.3 reads all older files. A rollback on the box needs the backup of the data folder from before the update (guide, "Updating"). Each lesson that 0.9.3 saved is hidden in 0.5.0 without it.
+
+### 2026-12-22, sub-orchestrator: npm audit, critical and high
+
+The merged tree and the clean v0.9.3 checkout report the same totals: 2 critical, 16 high. The fork adds none. Without development packages: 0 critical, 10 high.
+
+| Severity | Package | Brought in by | Used at run time |
+|---|---|---|---|
+| critical | `shell-quote`, `concurrently` | `concurrently` (direct) | No |
+| high | `plist`, `@electron/osx-sign`, `@electron/universal`, `app-builder-lib` | `electron-builder` | No |
+| high | `tar` | `electron-builder` (`app-builder-lib`, `node-gyp`) | No |
+| high | `brace-expansion` | `eslint`, `eslint-plugin-import`, `typescript-eslint` | No |
+| high | `domutils`, `htmlparser2`, `linkedom` | `linkedom` (direct) | Yes |
+| high | `parse5`, `hast-util-raw`, `hast-util-from-html` | `streamdown`, `@streamdown/math` | Yes |
+| high | `es-toolkit` | `streamdown` (`mermaid`) | Yes |
+| high | `zod`, `chromium-bidi`, `puppeteer-core` | `puppeteer-core` (direct) | Yes |
+
+The plugin folders have their own lock files. None has a critical finding. High: `ws` in `coding-questions`, `drawing-pad`, `rich-code-blocks` and `ui-showcase` (from `puppeteer-core` and `@earendil-works/pi-ai`); `parse5`, `jsdom`, `domutils` and `css-select` in `rich-code-blocks` (from `isomorphic-tikzjax`); the `linkedom` and `puppeteer-core` groups again in `ui-showcase`.

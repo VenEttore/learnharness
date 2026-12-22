@@ -264,6 +264,26 @@ describe("extract-view is the extractor's view", () => {
 		assert.equal(after.body.uncoveredCount, 0);
 	});
 
+	it("batches by the learner's extraction chunk setting, as LearnHarness's extractor does since upstream 0.9.3", async () => {
+		const created = await json(await createRoute.POST(post("http://test/api/external/chats", { title: "Series", key: "graph-reads-chunk" })));
+		const id = created.body.id as string;
+		let cursor = created.body.cursor as string;
+		for (const part of ["first", "second"]) {
+			const text = `The ${part} part. ${"A series sums the terms of a sequence. ".repeat(50)}`;
+			const said = await json(await turnRoute.POST(post(`http://test/api/external/chats/${id}/turn`, { kind: "say", after: cursor, text }), ctx(id)));
+			assert.equal(said.status, 200, JSON.stringify(said.body));
+			cursor = said.body.cursor as string;
+		}
+		assert.equal((await extractView(id)).body.batches.length, 1, "the factory budget holds both parts");
+		const saved = stores.settingsStore.readSettings();
+		stores.settingsStore.writeSettings({ version: 1, graph: { extractionChunkTokens: 500 } });
+		try {
+			assert.equal((await extractView(id)).body.batches.length, 2);
+		} finally {
+			stores.settingsStore.writeSettings(saved ?? { version: 1 });
+		}
+	});
+
 	it("carries the learner's unread input with its cursor, so taking the cursor skips nothing", async () => {
 		const created = await json(await createRoute.POST(post("http://test/api/external/chats", { title: "Limits", key: "graph-reads-2" })));
 		const id = created.body.id as string;
