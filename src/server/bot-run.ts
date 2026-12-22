@@ -45,8 +45,9 @@ import { stores } from "./stores.ts";
 import { settledTurnResponse } from "./turn-runs.ts";
 
 /** The refusal code for input a bot-run lesson cannot take: `continue`,
- *  `retry` and `retry-question` (no model turn to run) and server-origin
- *  input such as steers (handleBotRunInput). */
+ *  `retry` and `retry-question` (no model turn to run), side questions,
+ *  plugin question and problem input, and server-origin input such as
+ *  steers. */
 export const BOT_RUN_LESSON_CODE = "bot_run_lesson";
 
 /** Any driver at all means someone other than LearnHarness teaches, so an
@@ -70,17 +71,35 @@ function refusal(error: string, status: number): Response {
 	return Response.json({ error, code: BOT_RUN_LESSON_CODE }, { status });
 }
 
+/** Side questions (upstream 0.6.0) are answered by LearnHarness's model,
+ *  so a bot-run lesson refuses them before any model lookup (ADR 0001).
+ *  422 like `continue`: a retry cannot succeed. */
+export function sideQuestionRefusal(): Response {
+	return refusal("A bot-run lesson has no LearnHarness model to answer side questions.", 422);
+}
+
+/** Plugin questions and problems (upstream 0.6.0) are posed by
+ *  LearnHarness's model and graded by plugins. A Bot Teacher poses
+ *  neither, so their answers, submissions and dismissals are refused. */
+export function pluginQuestionRefusal(): Response {
+	return refusal("A bot-run lesson has no plugin questions or problems.", 422);
+}
+
 /** Page input on a bot-run lesson: append it with the ordinary input
  *  logic and settle at once. `continue`, `retry` and `retry-question`
- *  would ask for a model turn, so they are 422 (409 reads to the page as
- *  "turn running" and it resends). Server-origin inputs never belong
- *  here: 400. */
+ *  would ask for a model turn, and plugin answers and submissions target
+ *  questions a Bot Teacher never poses, so all are 422 (409 reads to the
+ *  page as "turn running" and it resends). Server-origin inputs never
+ *  belong here: 400. */
 export function handleBotRunInput(record: ChatRecord, input: TurnInput): Response {
 	switch (input.type) {
 		case "continue":
 		case "retry":
 		case "retry-question":
 			return refusal(`A bot-run lesson has no model turn to ${input.type === "retry-question" ? "re-ask a question" : input.type}.`, 422);
+		case "plugin-question-answer":
+		case "plugin-problem-submission":
+			return pluginQuestionRefusal();
 		case "steers":
 			return refusal("A bot-run lesson takes only page input.", 400);
 	}

@@ -118,10 +118,17 @@ for ip in $(hostname -I); do
 	echo "[curl exit $code]"
 	if [ "$code" = 7 ]; then ok "$ip:$PORT refuses the connection"; else bad "$ip:$PORT answered or hung (curl exit $code)"; fi
 done
+# Since upstream 0.6.0, proxy.ts refuses a Host that is neither localhost
+# nor an IP before any route runs (403, no code). The fork's own check
+# still refuses a non-loopback IP Host (forbidden_host).
 printf '$ curl -H "Host: example.com" %s/api/external/chats/x\n' "$LH_URL"
-body="$(curl -s -H 'Host: example.com' "$LH_URL/api/external/chats/x")"
+reply="$(curl -s -w '\n%{http_code}' -H 'Host: example.com' "$LH_URL/api/external/chats/x")"
+echo "$reply"
+[ "$(tail -n1 <<<"$reply")" = 403 ] && jq -e '.error|test("host name is not allowed")' >/dev/null 2>&1 <<<"$(sed '$d' <<<"$reply")" && ok "forged Host name is refused (proxy.ts, 403)" || bad "forged Host name was not refused"
+printf '$ curl -H "Host: 10.9.8.7:%s" %s/api/external/chats/x\n' "$PORT" "$LH_URL"
+body="$(curl -s -H "Host: 10.9.8.7:$PORT" "$LH_URL/api/external/chats/x")"
 echo "$body"
-jq -e '.code=="forbidden_host"' >/dev/null <<<"$body" && ok "forged Host is refused" || bad "forged Host was not refused"
+jq -e '.code=="forbidden_host"' >/dev/null <<<"$body" && ok "forged non-loopback IP Host is refused (forbidden_host)" || bad "forged IP Host was not refused"
 printf '$ curl -H "Origin: http://evil.example" %s/api/external/chats/x\n' "$LH_URL"
 body="$(curl -s -H 'Origin: http://evil.example' "$LH_URL/api/external/chats/x")"
 echo "$body"
@@ -274,6 +281,24 @@ cursor
 lh_run 0 '.ok' say "$L" --after "$C" <<<"Yes. You built it: each comparison halves the range, so n items need about log2 n steps."
 cursor
 lh_run 0 ".phase==\"teach\" and .openQuestion==null and (.items|length)==0 and .cursor==\"$C\" and (.plan|tostring|test(\"logn\")) and ([.messages[].calls[]?.tool]|index(\"probe_done\")) and ([.messages[]|select(.role==\"toolResult\")]|length)>=8" show "$L"
+
+say "8b. A side question on the bot-run lesson is refused (ticket 36, D5)"
+# The page's side-question POST (components/use-side-thread.ts), anchored
+# on the Bot Teacher's last message. Refused before any model lookup: 422
+# bot_run_lesson, and the chat file is unchanged.
+msg="$(curl -s "$LH_URL/api/chats/$L" -H "Origin: $LH_URL" | jq -r '[.messages[] | select(.role=="assistant") | .id] | last')"
+before="$(sha256sum < "$DATA/chats/$L.json")"
+side="$(jq -nc --arg m "$msg" '{anchor:{messageId:$m, partId:($m + "-t0"), blockIndex:0, blockText:"halves"}, text:"Why does it halve?"}')"
+printf '$ page POST /api/chats/%s/side-chats %s\n' "$L" "$side"
+reply="$(curl -s -w '\n%{http_code}' -X POST "$LH_URL/api/chats/$L/side-chats" -H 'Content-Type: application/json' -H "Origin: $LH_URL" --data "$side")"
+printf '%s\n' "$reply"
+code="$(tail -n1 <<<"$reply")"; body="$(sed '$d' <<<"$reply")"
+if [ "$code" = 422 ] && jq -e '.code=="bot_run_lesson"' >/dev/null 2>&1 <<<"$body"; then ok "side question refused: 422 bot_run_lesson"; else bad "side question: http $code, $body"; fi
+retry="$(curl -s -w '\n%{http_code}' -X POST "$LH_URL/api/chats/$L/side-chats" -H 'Content-Type: application/json' -H "Origin: $LH_URL" --data '{"threadId":"side_x","retry":true}')"
+printf '%s\n' "$retry"
+if [ "$(tail -n1 <<<"$retry")" = 422 ] && jq -e '.code=="bot_run_lesson"' >/dev/null 2>&1 <<<"$(sed '$d' <<<"$retry")"; then ok "side retry refused: 422 bot_run_lesson"; else bad "side retry: $retry"; fi
+[ "$(sha256sum < "$DATA/chats/$L.json")" = "$before" ] && ok "the chat file is unchanged" || bad "the side question changed the chat file"
+lh_run 0 ".cursor==\"$C\" and (.items|length)==0" show "$L"
 
 say "9. Other lessons: empty create, not_bot_run, bad_reply"
 lh_run 0 '.ok and .existing==false and .cursor==.id and ((.items // [])|length)==0' lesson new --title "Empty" --key empty-1

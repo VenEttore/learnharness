@@ -15,7 +15,7 @@ Use their choice for the whole lesson, and switch if they ask.
 The examples assume the repo is at `/workspace/learnharness`. Use your own path if it is elsewhere. If it is not there yet, clone it: `git clone https://github.com/VenEttore/learnharness /workspace/learnharness`.
 
 1. Check Node: `node -v` must print `v22.x` or newer. On Node 14.13.1 to 21, `lh` refuses every command with `"code":"node_version"`. Older Node crashes before `lh` can check and prints no JSON line: tested, Node 12.22.12 and 14.7.0 stop with a `SyntaxError`, and 14.8.0 and 14.13.0 with `ERR_UNSUPPORTED_ESM_URL_SCHEME`.
-2. Install once: `cd /workspace/learnharness && npm ci`.
+2. Install once: `cd /workspace/learnharness && npm ci && npm run plugins:setup && npm run plugins:build-core`. `plugins:setup` installs the dependencies of the plugins under `plugins/`, and `plugins:build-core` builds the core plugins that `next dev` loads from the repo. `npm run dev` would run the build (and the plugin authoring files) on each start, but it binds `localhost`, so this guide starts `next dev` directly (step 4).
 3. Put `lh` on your PATH: `mkdir -p ~/.local/bin && ln -sf /workspace/learnharness/scripts/lh.mjs ~/.local/bin/lh`. Check that `~/.local/bin` is on `PATH`. Without the link, run `node /workspace/learnharness/scripts/lh.mjs` wherever this guide says `lh`.
 4. Start the server, bound to 127.0.0.1. First run both checks in step 5. If they pass, a LearnHarness is already running, so skip this step; section 3 confirms it is yours. Rerunning the start line empties the log, and the second server fails on the busy port. To restart, stop the old process first.
 
@@ -42,10 +42,10 @@ The examples assume the repo is at `/workspace/learnharness`. Use your own path 
 ```bash
 cd /workspace/learnharness
 git fetch origin && git checkout main && git reset --hard origin/main
-npm ci
+npm ci && npm run plugins:setup && npm run plugins:build-core
 ```
 
-On a production build, run `npm run build` again before `npx next start`; without it, `next start` keeps serving the old build. Then start the server again as in step 4. `git reset --hard` drops any change you made in the repo; lessons in `LH_DATA_DIR` are outside it and stay. A clone made with `--single-branch` or `--depth` fetches only one branch, so `git checkout main` can fail or stay old. `git remote set-branches origin '*'`, then the fetch again, fixes it.
+On a production build, run `npm run build` again before `npx next start`; without it, `next start` keeps serving the old build. Then start the server again as in step 4. `git reset --hard` drops any change you made in the repo; lessons in `LH_DATA_DIR` are outside it and stay. Back up the data folder before you update (`cp -a /workspace/lh-data /workspace/lh-data.before-update`, with the server stopped). A newer build can save lessons in a newer format, and an older build then reads those lessons as missing. LearnHarness 0.6.0 moved lessons to format 2, so going back to an older build needs the backup. A clone made with `--single-branch` or `--depth` fetches only one branch, so `git checkout main` can fail or stay old. `git remote set-branches origin '*'`, then the fetch again, fixes it.
 
 `lh` talks to `LH_URL`, default `http://127.0.0.1:3000`. Use the IP, not `localhost`, which can resolve to the IPv6 address while the server listens on 127.0.0.1 only. To use another port, change `-p` and set `LH_URL` to match, for example `-p 3001` and `LH_URL=http://127.0.0.1:3001`.
 
@@ -314,7 +314,7 @@ LearnHarness runs its checks before it saves anything, so a refused turn adds no
 | `usage` | `lh` refused the command line before sending it: a missing flag, a misspelled flag, JSON that does not parse. |
 | `save_failed` | The disk write failed. Rerun the same command; for `lh findings`, read section 7 first. |
 | `internal_error` | LearnHarness failed on its own bug and saved nothing. Read `/workspace/lh-server.log`. Resending the same turn fails the same way. |
-| `forbidden_origin`, `forbidden_host` | The request came from a browser, or through a non-loopback host name. Call through `lh` on this computer. |
+| `forbidden_origin`, `forbidden_host` | The request came from a browser, or through a non-loopback host name. Call through `lh` on this computer. A host name that is neither `localhost` nor an IP address gets `{"error":"This host name is not allowed. ..."}` with no `code` instead; the fix is the same: keep `LH_URL` at `http://127.0.0.1:<port>`. |
 
 **A lost reply.** If a turn's reply never arrives (a timeout, a crash), run `lh show "$L"` before you resend. If your turn is in `messages`, take the cursor from that reply and carry on. If not, resend the same turn with the same `--after`. When the first send did land, the resend returns `{"ok":true,"repeat":true,...}` and saves nothing. Resend the exact same content, because a reworded `say` counts as a new turn.
 
