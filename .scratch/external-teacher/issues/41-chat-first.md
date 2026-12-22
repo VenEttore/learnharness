@@ -1,0 +1,30 @@
+# 41: Make the bot's chat the main path
+
+Status: open
+Blocked by: 37
+Risk: pre-release
+Gate: none (ticket 42 benches it)
+Host: linuxdev
+Touches: src/server/bot-run.ts, scripts/lh.mjs, docs/external-teacher.md, docs/external-teacher-reference.md (new), README.md (fork section), src/server/graph-findings.ts if the close needs it, phase-c-smoke.sh, tests for these
+
+Matt uses a Grok Bot's own chat as the interface to LearnHarness (2026-12-22, item 23 option A). The lesson page is for diagrams, for looking back, and for a learner who asks for it. Today the page is the first path in the guide. For each question the bot runs a turn command, then `lh show` for the option order (which returns every message in the lesson), then `lh submit`, then `lh say`.
+
+**What to build:** the bot needs two commands for each question in the normal loop: one turn that carries the feedback, the teaching text and the next question, and one `lh submit`.
+
+- [ ] The reply to a turn that opens a question (`ask`, `probe`, `recall`, `quiz`, `explain`) carries `openQuestion`, with the shape that `lh show` and `lh answer` return: the numbered `options` in the learner's order, `input` and `toolCallId`. A repeat reply carries it too while that question is open. Existing fields do not change.
+- [ ] `openQuestion.input` carries `correctAnswer` and the authored order. Keep it, because the bot grades with it. The guide's chat script uses only `options` for what the learner sees.
+- [ ] Check that a question's `text` field takes full feedback and teaching text (Markdown, math, several paragraphs), and that the lesson page, the card and `lh extract-view` show or read it the same as a `say`. If one does not, fix it or say in the guide when a separate `say` is needed.
+- [ ] Rewrite docs/external-teacher.md as a short chat script. Aim for 2,000 words or fewer. It covers: start or check the server; create or resume a lesson; the loop above with one worked example for each kind; what goes in the chat message (lead-in, question, options and widget together, math as `\( \)`, no hint before the confidence, "I don't know", reasoning, silent save); when to send a card screenshot or a plan; close the lesson; where to look when a command is refused. Chat is the default. The bot does not ask the learner to choose a mode. The page is offered when the learner asks for it or a diagram needs it.
+- [ ] Move the rest, with no fact lost, to docs/external-teacher-reference.md: the refusal tables, the Takeover path, recovery, shell quoting, the tool-name map, graph commands and findings format. The chat script links to the section it needs. `lh`'s unreachable reply still names docs/external-teacher.md.
+- [ ] Close order (from ticket 40): the learner line, sent after `remaining` is 0, is new teacher text, so `remaining` becomes 1. Fix the order or the instruction so that a close ends with nothing unread and no invented facts. Check it against the real route.
+- [ ] Wording (from ticket 40): `lh graph find` matches carry `propositionId`, not `id`. `probe-done` returns a cursor of the form `steer_probe_<id>`, not a message id.
+- [ ] Update the README's fork section to say that chat is the main path.
+- [ ] Smoke: one scripted lesson that uses only the two-command loop, from probe to close, and never calls `lh show`.
+
+Use writing-for-agents for the guide.
+
+## Check
+
+The command in docs/agents/check.md, and `bash .scratch/external-teacher/phase-c-smoke.sh <port>` PASS. Report the word count of the guide before and after, and the number of commands for each question in the smoke lesson.
+
+## Comments

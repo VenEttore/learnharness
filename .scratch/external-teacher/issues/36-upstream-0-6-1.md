@@ -3,7 +3,7 @@
 Status: resolved
 Blocked by: 35
 Risk: pre-release
-Gate: human (Ven runs one real lesson on the merged build)
+Gate: cleared 2026-12-22 (Matt: no separate bench for this step; ticket 42 benches it with 0.9.3 and the chat path)
 Host: linuxdev
 Touches: the conflicted and auto-merged upstream files of this step (see the survey for the full list at upstream/main), fork guards in chat-handler.ts, session-core.ts, chat.tsx, store/chats.ts, question-dock.tsx, docs/external-teacher.md, phase-c-smoke.sh, tests
 

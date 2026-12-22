@@ -1,9 +1,9 @@
 # 38: Merge upstream upstream/main
 
-Status: open
-Blocked by: 37
+Status: resolved
+Blocked by: none
 Risk: pre-release
-Gate: human (Ven runs one real lesson on the merged build)
+Gate: none
 Host: linuxdev
 Touches: the conflicted and auto-merged upstream files of this step (see the survey for the full list at upstream/main), fork guards in chat-handler.ts, session-core.ts, chat.tsx, store/chats.ts, question-dock.tsx, docs/external-teacher.md, phase-c-smoke.sh, tests
 
@@ -34,3 +34,8 @@ Repo check (typecheck, lint, full tests; baseline: one failure, the Pi loader te
 On the box, after backing up the data folder: update to the ticket branch, run one real lesson through `lh` and close it per guide section 7. Check: the lesson runs with no LearnHarness model call (server log), the page never asks for a model continuation, quiz numbers from `lh show` match the card and what `lh submit` saves, the close adds facts and refuses chains, and (from 36 on) a side question in the bot-run lesson is refused.
 
 ## Comments
+
+### Shipped 2026-12-22
+Completed: nothing. Superseded by ticket 37, which now merges v0.9.3 in one step (Matt, 2026-12-22, item 24 option A).
+Deferred: the `npm audit` listing moved to ticket 37. Later upstream merges happen only for a security fix or a feature Matt asks for.
+Verified: skipped, no change was made.
