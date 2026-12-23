@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # The part of the repo check that covers the fork: every test file that names
 # bot-run lessons, lh, the question card, the bot's graph routes or the stores
-# the fork guards. The full check takes about 40 minutes on this host; the
+# the fork guards. The full check takes 21 to 35 minutes on ATHENA; the
 # sub-orchestrator runs it and records the result in the ticket.
 # Needs `npm ci` and `npm run plugins:setup` first.
 set -u
 cd "$(dirname "$0")/../../.." || exit 9
 export NODE_ENV=test
-npx tsx --test --test-concurrency=2 \
+node node_modules/tsx/dist/cli.mjs --test --test-concurrency=2 \
 	tests/bot-run-*.test.ts tests/bot-run-*.test.tsx tests/lh-*.test.ts \
 	tests/graph-reads.test.ts tests/graph-findings.test.ts \
 	tests/question-card-*.test.ts tests/question-card-*.test.tsx \

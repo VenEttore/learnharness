@@ -5,6 +5,8 @@
 # The server must use throwaway data.
 set -u
 : "${LH_URL:?set LH_URL to a server with throwaway data}"; export LH_URL
+# jq for Windows ends each line with CRLF; -b makes it LF.
+case "$(uname -s)" in MINGW* | MSYS* | CYGWIN*) jq() { command jq -b "$@"; } ;; esac
 lh() { node "$(dirname "$0")/../../../scripts/lh.mjs" "$@"; }
 S="$(date +%s)"
 Q='"question":"Q?"'; O='"options":[{"label":"one","value":"a"},{"label":"two","value":"b"}]'

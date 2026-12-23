@@ -558,7 +558,9 @@ function viaBash(body: unknown, { escapeBackslashes = false, env: shellVars = {}
 	const json = JSON.stringify(body);
 	const text = (escapeBackslashes ? json.replaceAll("\\", "\\\\") : json).replaceAll('"', '\\"');
 	const env: NodeJS.ProcessEnv = { NODE_ENV: "test", PATH: process.env.PATH ?? "/usr/bin:/bin", ...shellVars }; // no $n, $k unless given
-	const out = spawnSync("bash", ["-c", `printf '%s' "${text}"`], { env, encoding: "utf8" });
+	// On stdin, not with -c: on Windows, Git Bash halves the backslash pairs of
+	// an argument it gets from Node before the shell reads the command.
+	const out = spawnSync("bash", ["-s"], { input: `printf '%s' "${text}"`, env, encoding: "utf8" });
 	assert.equal(out.status, 0, out.stderr);
 	return JSON.parse(out.stdout);
 }

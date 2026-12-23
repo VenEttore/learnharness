@@ -213,7 +213,7 @@ A retry is safe. Rerun the same `lh submit` with the same `--after`, or with a c
 - A shell variable that is set can turn one option's text into another option's: with `m=2` set, `$m$` arrives as `2$` and can take the label of an option `2$n$`. LearnHarness cannot see your shell.
 - Leftovers of `$?`, `$$` and `$(...)` stay as they were sent.
 
-The server also stores any `confidence` as sent (`null`, `150`, `"high"`), and takes `correct` from the request instead of grading it. `lh submit` sends only the page's confidence values and grades with the page's own code.
+The page's answer route also does not check that `confidence` is one of the page's values (it stores `null` or `150` as sent), and takes `correct` from the request instead of grading it. `lh submit` sends only the page's confidence values and grades with the page's own code.
 
 ## 5. Refusals and recovery
 

@@ -10,10 +10,19 @@ Break this change. Read `.scratch/external-teacher/41/round-1-brief.md` in full 
 4. Run the check before any probe:
 
    ```
-   python3 "$HOME/.agents/tools/seat-audit" preflight --seat . --check bash .scratch/external-teacher/41/seat-check.sh
+   python "$HOME/.agents/tools/seat-audit" preflight --seat . --check bash .scratch/external-teacher/41/seat-check.sh
    ```
 
-   It takes about 4 to 10 minutes, and only one seat's check runs at a time on this machine, so it can wait for another seat. Start it in the background with the longest time limit that your tool allows, wait for it, and quote its last line. A pass ends with `seat-audit preflight: PASSED. ...`. On a refusal, quote it, attack nothing, and end your reply with the `Findings: refused (<cause>)` line that it printed. If a time limit stopped it, end with `Findings: refused (preflight did not finish)`.
+   It takes about 2 to 5 minutes, and only one seat's check runs at a time on this machine, so it can wait for another seat. Start it in the background with the longest time limit that your tool allows, wait for it, and quote its last line. A pass ends with `seat-audit preflight: PASSED. ...`. On a refusal, quote it, attack nothing, and end your reply with the `Findings: refused (<cause>)` line that it printed. If a time limit stopped it, end with `Findings: refused (preflight did not finish)`.
+
+## Machine limits
+
+This machine stopped other work when it ran out of memory. Hold these limits.
+
+- At most 1 dev server or 1 large test run at a time, across you, the other seat and the sub-orchestrator. Before you start a server or a run of more than 3 test files, take the lock: `mkdir "$(git rev-parse --path-format=absolute --git-common-dir)/lh41-server.lock"`. If `mkdir` fails, another seat has it: wait, or do other work. When your server is stopped and its port is free, release it with `rmdir` on the same path. The preflight has its own lock and does not need this one.
+- Run mutations one at a time, each against only the test files that can see it.
+- Do not open more than one `npm ci` copy.
+- Before you report, check that no process you started is still running, and that you hold no lock.
 
 ## Rules
 

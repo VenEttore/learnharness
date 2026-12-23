@@ -86,3 +86,17 @@ Standards (SWE-2.1): 2 findings, both hard. Spec (SWE-2.1): 0 findings.
 The Diagnosis said that the new sentences were compared with the table. That comparison missed `explanation`, because the table had no row for it. `kind-matrix.sh` now prints all the fields of `openQuestion.input`: `probe` and `quiz` have `explanation` and `correctAnswer`, `recall` and `explain` have `correctAnswer` only, `ask` has none of them.
 
 Three passes failed, so the interrogate round is next, with these findings in its brief.
+
+### 2026-12-23, sub-orchestrator: moved to ATHENA (Windows), test tools changed before the seats
+
+The integration tip 13c22d04 is merged. No product code changed.
+
+- `phase-c-smoke.sh` on Git Bash. It stops the server's Windows process tree (`/proc/<pid>/winpid`, then `taskkill //T //F`), and a new last step fails when the port still has a listener. It reads listeners with `netstat` on Windows and `ss` on Linux. A list that it cannot read is a failure, not a free port. It stops before the server starts when a tool is missing. `jq` runs with `-b` on Windows. Three checks could pass or fail for the wrong reason and are corrected: `hostname -I` (not on Windows, so the loop over addresses was empty), port 9 as a closed port (a Windows service uses it here), and the "only loopback" check (an empty list passed).
+- Smoke on ATHENA, port 3141, 1 run, 1 min 53 s: PASS, exit 0. 6 questions, 6 submits, 2 commands for each question. After it, no node process had this worktree in its command line and nothing listened on 3141. With a listener that the script did not start, the stop step fails and the script exits 1. Not run on Linux after the change.
+- `kind-matrix.sh` had the `jq -r` fault only. Corrected, and run on a live server: the output matches the Diagnosis table.
+- `tests/lh-edge-paths.test.ts`, "prints save_failed with no cursor...": the test made the folder read-only, and Windows ignores the mode bits of a folder. This is not a product fault. The test now fails the rename that puts the lesson file in place, on each system, and no longer skips for root.
+- `tests/answer-authored-text.test.ts`, "a bot that also escapes backslashes for bash...": Node gave the command to `bash -c` as an argument, and Git Bash halves the backslash pairs of an argument from a Windows program. The command goes in on stdin now. This is not a product fault. Note for a bot on Windows: a harness that starts Git Bash with `bash -c <command>` from a Windows program can lose backslashes before the shell reads the command. The Grok Bot's computer is Linux.
+- Both names are out of `check-baseline.txt` (98 names stay).
+- `seat-check.sh`: 317 tests, 317 pass, exit 0, 2 min. No baseline failure is in its files.
+- Reference section 4: the sentence about `confidence` is right before and after ticket 40.
+- Seat A's finding from 8c7d0798 is ticket 46. It was reproduced here.
