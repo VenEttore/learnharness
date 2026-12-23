@@ -1,0 +1,22 @@
+a deadline reaps a busy native query and allows a later read
+a fresh prober can retrieve both attempts, distinguish prior cues and pose a targeted follow-up offline
+cancellation while loading frees the worker slot
+decoded display labels return exact JSON entry locators, not matches on keys or values of hidden properties
+enforces row and final encoded JSON byte ceilings without claiming unseen rows
+grep finds a distant match in saved thinking and SQL slices the intended row and follows its pose link
+installed Next forced-clone control demonstrates the previous oversized-epilogue acceptance
+isolates malformed sideChats: {}
+isolates malformed sideChats: [false]
+isolates malformed sideChats: [null]
+isolates malformed sideChats: "x"
+main loader resolves Pi's import-only PUBLIC package exports and native OAuth without a CLI or network
+pathological regex runs off the server thread, times out and releases the shared worker slot
+plain text after an embedded NUL can still be located with the reported SQL byte offset
+rejects writes, side statements and tables outside the evidence projection
+returns a UTF-8 bounded prefix and lets SQL retrieve later text exactly
+running queries see fresh saves and original side and practice evidence
+runs real read-only SQLite with exact aliases, JSON, CTEs and visible coverage
+session query and grep count the damaged file as a coverage gap
+side locators resolve in SQL; context stays in its own thread and delivery copies do not hit
+validates inputs and does not prepare a grammar for aborted, empty, plain, unsupported or oversized requests
+waits a cold 500ms, opens focus immediately, and never creates an interaction owner
