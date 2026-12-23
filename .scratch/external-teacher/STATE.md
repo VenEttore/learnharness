@@ -4,7 +4,7 @@ max_suborchestrators: 2
 destination: One LearnHarness lesson taught by a Grok Bot through lh, with no LearnHarness model calls.
 host: linuxdev, repo ~/code/learnharness, Node 22 in ~/.local/bin.
 live:
-  37 external-teacher-37-upstream-0-9-3 (task id pending) running
+  37 external-teacher-37-upstream-0-9-3 clientRequestId external-teacher-37-1 (delegated task; thread titled "external-teacher 37") running
 touches-locked: 37 (unknown: locks everything)
 reserved-through: 45
 waiting on Matt: nothing
