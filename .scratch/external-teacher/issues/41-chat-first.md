@@ -4,7 +4,7 @@ Status: claimed
 Blocked by: 37
 Risk: pre-release
 Gate: none (ticket 42 benches it)
-Host: linuxdev
+Host: ATHENA (Matt, 2026-12-23)
 Touches: src/server/bot-run.ts, scripts/lh.mjs, docs/external-teacher.md, docs/external-teacher-reference.md (new), README.md (fork section), src/server/graph-findings.ts if the close needs it, phase-c-smoke.sh, tests for these
 
 Matt uses a Grok Bot's own chat as the interface to LearnHarness (2026-12-22, item 23 option A). The lesson page is for diagrams, for looking back, and for a learner who asks for it. Today the page is the first path in the guide. For each question the bot runs a turn command, then `lh show` for the option order (which returns every message in the lesson), then `lh submit`, then `lh say`.
