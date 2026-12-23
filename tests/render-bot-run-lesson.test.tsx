@@ -295,3 +295,55 @@ describe("side questions on the lesson page", () => {
 		host.remove();
 	});
 });
+
+// External-teacher 40: two bench lessons hold a probe answer whose `options`
+// is the string "oops" (built by hand, saved before the server refused it).
+// One such record must not take the whole page down.
+describe("a lesson with one wrongly shaped answer record", () => {
+	const usage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } };
+	const bot = (id: string, content: unknown[], stopReason: string) => ({ id, role: "assistant", content, api: "faux", stopReason, usage, timestamp: 0, provider: "external", model: "bot-teacher" });
+	const PROBE = { question: "Which one is prime?", options: [{ label: "Nine", value: "9" }, { label: "Seven", value: "7" }], correctAnswer: "7", explanation: "Seven has no divisors." };
+	const answered = { kind: "quiz", tool: "probe", questionText: PROBE.question, dontKnow: false, answers: [{ index: 2, label: "Seven", value: "7" }], correctIndices: [2], correct: true, answeredAt: "2026-11-20T10:00:00.000Z" };
+	const lesson = (details: Record<string, unknown>, args: unknown = PROBE) => [
+		{ id: "u1", role: "user", content: "Teach me primes", timestamp: 0 },
+		bot("a1", [{ type: "toolCall", id: "p1", name: "probe", arguments: args }], "toolUse"),
+		{ id: "r1", role: "toolResult", toolCallId: "p1", toolName: "probe", content: [{ type: "text", text: "{}" }], details, isError: false, timestamp: 0 },
+		bot("a2", [{ type: "text", text: "Good. Next, composites." }], "stop"),
+	];
+	const textOf = async (messages: unknown[]) => {
+		const { host, root } = await mount(true, messages);
+		const text = host.textContent ?? "";
+		await act(async () => root.unmount());
+		host.remove();
+		return text;
+	};
+
+	it("control: a well-formed record shows its options", async () => {
+		const text = await textOf(lesson({ ...answered, options: [{ index: 1, label: "Nine" }, { index: 2, label: "Seven" }] }));
+		assert.match(text, /Nine/);
+		assert.match(text, /composites/);
+	});
+
+	const wrong: [string, Record<string, unknown>][] = [
+		["options is a string", { options: "oops" }],
+		["an option row is null", { options: [null, { index: 2, label: "Seven" }] }],
+		["answers is missing", { answers: undefined }],
+		["answers is a string", { answers: "7" }],
+		["correctIndices is a number", { correctIndices: 2 }],
+		["the thinking is an object", { thinking: { en: "hm" }, readingThinking: { en: "hm" } }],
+	];
+	for (const [name, fields] of wrong) {
+		it(`shows the question, the verdict and the rest of the lesson when ${name}`, async () => {
+			const text = await textOf(lesson({ ...answered, ...fields }));
+			assert.match(text, /Which one is prime\?/);
+			assert.match(text, /correct/);
+			assert.match(text, /Good\. Next, composites\./);
+		});
+	}
+
+	it("shows a skipped question whose options is a string and whose call cannot be read", async () => {
+		const text = await textOf(lesson({ kind: "quiz", questionText: PROBE.question, dontKnow: false, answers: [], dismissed: true, options: "oops", answeredAt: answered.answeredAt }, { question: PROBE.question }));
+		assert.match(text, /Which one is prime\?/);
+		assert.match(text, /composites/);
+	});
+});

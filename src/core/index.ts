@@ -61,6 +61,8 @@ export * from "./view.ts";
 export { continueTranscriptSource, provisionalTranscriptSource, transcriptViewSource } from "./transcript-view-source.ts";
 export * from "./tool-parts.ts";
 export * from "./answer-presentation.ts";
+// Fork (external-teacher 40): the answer record's shape.
+export * from "./answer-shape.ts";
 // Fork (external-teacher 22): the phone question card.
 export * from "./question-card.ts";
 // Fork (external-teacher 21): lh submit's answer code, shared with the question dock.

@@ -108,6 +108,7 @@ import { PluginProblemDockContent, type PluginProblemDockProps } from "./plugin-
 import { practiceProblemForCall } from "@/src/core";
 import { PluginProblemSubmitted } from "./plugin-problem-submitted";
 import { readPluginProblemSubmission, pluginProblemById } from "@/src/core";
+import { readableAnswer } from "@/src/core";
 import { ThinkingCard, ProblemCard, type PracticeThinkingData } from "@/components/practice-cards";
 import { GraphContextCard, type GraphContextData } from "@/components/graph-context-card";
 import { TopBar } from "@/components/top-bar";
@@ -1923,7 +1924,7 @@ export function Chat({
 					}} />, "block", "question");
 				// Pending/streaming questions live in the dock.
 				if (part.state !== "output-available") return [];
-				const answer = part.output as QuestionAnswerData;
+				const answer = readableAnswer(part.output as QuestionAnswerData);
 				// Native records omit a blank channel; plugin records distinguish
 				// a defined empty channel from an absent one.
 				const reading = answer.dismissed ? null : readingThinkingEntry(key, answer.readingThinking || undefined, answer.images?.readingThinking);

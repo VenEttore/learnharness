@@ -20,8 +20,8 @@
  * Rows and picks are touched only when the request is shaped like the
  * page's: one row per option, indexed 1..n, and picks pointing at those
  * rows. Anything else keeps its rows and picks exactly as sent. Refusing
- * malformed answers belongs to the sender (ticket 21's `lh submit`); this
- * guard only has to restore text and never make a request worse.
+ * a wrongly shaped answer belongs to the request parser (answer-shape.ts);
+ * this guard only has to restore text and never make a request worse.
  *
  * Upstream's answerForPresentation (answer-presentation.ts) binds rows for
  * display only; this guard binds them for the stored record, so it keeps

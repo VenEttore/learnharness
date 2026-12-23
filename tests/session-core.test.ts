@@ -618,6 +618,27 @@ describe("provider-error banner (live and saved)", () => {
 		assert.equal(m.getState().error?.message, "Google 500: fixture failure");
 	});
 
+	// External-teacher 40: a bot-run lesson refuses these with 422, and the
+	// banner must say why in words, not in JSON.
+	const refused = (body: unknown) => model({ fetch: async (url) => {
+		if (url === "/api/chat") return Response.json(body, { status: 422 });
+		throw new Error(`unexpected fetch: ${url}`);
+	} });
+	for (const input of [{ type: "continue" }, { type: "retry" }, { type: "retry-question", messageId: "m", contentIndex: 0, toolCallId: "c" }] as const) {
+		it(`shows the plain error text when a bot-run lesson refuses ${input.type}`, async () => {
+			const m = refused({ error: "A bot-run lesson has no model turn to run.", code: "bot_run_lesson" });
+			await m.send(input);
+			assert.equal(m.getState().error?.message, "A bot-run lesson has no model turn to run.");
+		});
+	}
+
+	it("keeps any other 422 envelope verbatim, for the page's refusal flow", async () => {
+		const body = { error: "No key.", code: "key_missing" };
+		const m = refused(body);
+		await m.send({ type: "continue" });
+		assert.equal(m.getState().error?.message, JSON.stringify(body));
+	});
+
 	for (const input of [{ type: "text", text: "retry" }, { type: "continue" }, { type: "retry" }] as const) {
 		it(`hides the old failure during the optimistic ${input.type} wait, then shows a new live failure`, async () => {
 			let acknowledge!: (response: Response) => void;
