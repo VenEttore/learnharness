@@ -1,6 +1,6 @@
 # 41: Make the bot's chat the main path
 
-Status: claimed
+Status: resolved
 Blocked by: 37
 Risk: pre-release
 Gate: none (ticket 42 benches it)
@@ -11,16 +11,16 @@ Matt uses a Grok Bot's own chat as the interface to LearnHarness (2026-12-22, it
 
 **What to build:** the bot needs two commands for each question in the normal loop: one turn that carries the feedback, the teaching text and the next question, and one `lh submit`.
 
-- [ ] The reply to a turn that opens a question (`ask`, `probe`, `recall`, `quiz`, `explain`) carries `openQuestion`, with the shape that `lh show` and `lh answer` return: the numbered `options` in the learner's order, `input` and `toolCallId`. A repeat reply carries it too while that question is open. Existing fields do not change.
-- [ ] `openQuestion.input` carries `correctAnswer` and the authored order. Keep it, because the bot grades with it. The guide's chat script uses only `options` for what the learner sees.
-- [ ] Check that a question's `text` field takes full feedback and teaching text (Markdown, math, several paragraphs), and that the lesson page, the card and `lh extract-view` show or read it the same as a `say`. If one does not, fix it or say in the guide when a separate `say` is needed.
-- [ ] Rewrite docs/external-teacher.md as a short chat script. Aim for 2,000 words or fewer. It covers: start or check the server; create or resume a lesson; the loop above with one worked example for each kind; what goes in the chat message (lead-in, question, options and widget together, math as `\( \)`, no hint before the confidence, "I don't know", reasoning, silent save); when to send a card screenshot or a plan; close the lesson; where to look when a command is refused. Chat is the default. The bot does not ask the learner to choose a mode. The page is offered when the learner asks for it or a diagram needs it.
-- [ ] Move the rest, with no fact lost, to docs/external-teacher-reference.md: the refusal tables, the Takeover path, recovery, shell quoting, the tool-name map, graph commands and findings format. The chat script links to the section it needs. `lh`'s unreachable reply still names docs/external-teacher.md.
-- [ ] Close order (from ticket 40): the learner line, sent after `remaining` is 0, is new teacher text, so `remaining` becomes 1. Fix the order or the instruction so that a close ends with nothing unread and no invented facts. Check it against the real route.
-- [ ] Wording (from ticket 40): `lh graph find` matches carry `propositionId`, not `id`. `probe-done` returns a cursor of the form `steer_probe_<id>`, not a message id.
-- [ ] From ticket 37: when the learner sends only an image from the lesson page, the bot receives empty text. Make the item say that an image was sent and that the bot must look at the page, or refuse the image in a bot-run lesson with a clear message. Choose the smaller change.
-- [ ] Update the README's fork section to say that chat is the main path.
-- [ ] Smoke: one scripted lesson that uses only the two-command loop, from probe to close, and never calls `lh show`.
+- [x] The reply to a turn that opens a question (`ask`, `probe`, `recall`, `quiz`, `explain`) carries `openQuestion`, with the shape that `lh show` and `lh answer` return: the numbered `options` in the learner's order, `input` and `toolCallId`. A repeat reply carries it too while that question is open. Existing fields do not change.
+- [x] `openQuestion.input` carries `correctAnswer` and the authored order. Keep it, because the bot grades with it. The guide's chat script uses only `options` for what the learner sees.
+- [x] Check that a question's `text` field takes full feedback and teaching text (Markdown, math, several paragraphs), and that the lesson page, the card and `lh extract-view` show or read it the same as a `say`. If one does not, fix it or say in the guide when a separate `say` is needed.
+- [x] Rewrite docs/external-teacher.md as a short chat script. Aim for 2,000 words or fewer. It covers: start or check the server; create or resume a lesson; the loop above with one worked example for each kind; what goes in the chat message (lead-in, question, options and widget together, math as `\( \)`, no hint before the confidence, "I don't know", reasoning, silent save); when to send a card screenshot or a plan; close the lesson; where to look when a command is refused. Chat is the default. The bot does not ask the learner to choose a mode. The page is offered when the learner asks for it or a diagram needs it.
+- [x] Move the rest, with no fact lost, to docs/external-teacher-reference.md: the refusal tables, the Takeover path, recovery, shell quoting, the tool-name map, graph commands and findings format. The chat script links to the section it needs. `lh`'s unreachable reply still names docs/external-teacher.md.
+- [x] Close order (from ticket 40): the learner line, sent after `remaining` is 0, is new teacher text, so `remaining` becomes 1. Fix the order or the instruction so that a close ends with nothing unread and no invented facts. Check it against the real route.
+- [x] Wording (from ticket 40): `lh graph find` matches carry `propositionId`, not `id`. `probe-done` returns a cursor of the form `steer_probe_<id>`, not a message id.
+- [x] From ticket 37: when the learner sends only an image from the lesson page, the bot receives empty text. Make the item say that an image was sent and that the bot must look at the page, or refuse the image in a bot-run lesson with a clear message. Choose the smaller change.
+- [x] Update the README's fork section to say that chat is the main path.
+- [x] Smoke: one scripted lesson that uses only the two-command loop, from probe to close, and never calls `lh show`.
 
 Use writing-for-agents for the guide.
 
@@ -107,9 +107,9 @@ Seats A and C reviewed 8c7d0798 on linuxdev. Seats B and D reviewed 01df409e on 
 
 | Seat | Angle | Model | Findings |
 |---|---|---|---|
-| A | callers of the changed API | its primary, on linuxdev | 1, older than this ticket |
+| A | callers of the changed API | run on linuxdev; the notes given to this run do not name the model | 1, older than this ticket |
 | B | test oracle | its fallback, Cursor DeepSeek V4.1 Flash 1017 (OpenCode Go is unavailable until 2026-12-25) | 2 |
-| C | guide examples | its primary, on linuxdev | 0 |
+| C | guide examples | run on linuxdev; the notes given to this run do not name the model | 0 |
 | D | data and state edges | its primary, SWE-2.1 | 0 |
 
 Seats not run: B (fallback).
@@ -127,6 +127,27 @@ Deferred: ticket 46 (seat A), a retried `lh submit` after a page answer with ima
 
 Counts: real-use 0, edge 3 (2 below the bar, 1 deferred), doc 0, self-inflicted 0, cuts 0.
 
-Seat D followed the recovery rows for `bad_after`, `no_open_question` and `unread_input` word for word, and they work. These include fix 13 of code-review pass 3, which had no review before.
+Seat D reports that it followed the recovery rows for `unread_input` and `bad_after` word for word, and that they work, and that `no_open_question` refuses while a submit to the open question works. This covers fix 13 of code-review pass 3. Fix 12 (the sentence on `openQuestion.input`) agrees with the output of `kind-matrix.sh` on ATHENA.
 
 Clean up: the worktrees, branches and links of B and D are removed, and their threads are archived. No process or lock was left. Other programs wrote to the shared Temp folder during the round. No repro was kept.
+
+### Shipped 2026-12-23
+
+Completed:
+- The reply to a turn that asks a question carries `openQuestion`, and so does its repeat while that question is open. A bot needs 2 commands for each question.
+- `docs/external-teacher.md` is a chat script of 1,976 words (8,125 before). The details are in `docs/external-teacher-reference.md`. The README's fork section names chat as the main path.
+- An answer or a message with images says how many there are, and tells the bot to look at the lesson page.
+- The close order ends with nothing unread. The guide and the smoke use it.
+- `phase-c-smoke.sh` teaches a lesson with only the two-command loop, and runs on Windows.
+- Two fork tests that failed on Windows pass there. `check-baseline.txt` has 98 names.
+
+Deferred:
+- Ticket 46: a retried `lh submit` after a page answer with images says `answered`, not `repeat`. The fault is older than this ticket.
+- Ticket 42: the bench with the real Grok Bot and a phone.
+
+Verified, on ATHENA (Windows) at e33bac61, which contains the integration tip f324bf71:
+- `npm run typecheck` exit 0, `npm run lint` exit 0.
+- Full suite, 1 run, 27 min 7 s: 7,268 tests, 7,154 pass, 98 fail, 16 skipped. No failing name is outside `check-baseline.txt`. The 3 `custom-provider-restart` names in the baseline passed in this run. They depend on timing, so they stay in the list.
+- `bash .scratch/external-teacher/phase-c-smoke.sh 3143`: PASS, 1 run, 157 ok lines. 6 questions, 6 submits, 2 commands for each question. No process or listener was left.
+- Blast radius skipped: pre-release.
+- Not verified: the changed smoke script on Linux; the last two test assertions had no review; the changed guide was not simulated again.
