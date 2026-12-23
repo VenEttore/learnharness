@@ -41,3 +41,10 @@ Built at da8a0c05, with guide fixes from the simulation after it.
 - Text changed or dropped from the old guide: see "Old guide text changed or dropped on purpose" in `.scratch/external-teacher/41/round-1-brief.md`.
 - The simulation, what tripped the agent, and the answers: `.scratch/external-teacher/41/simulation.md`. It was a simulation, not a Grok Bot.
 - Check at da8a0c05 plus guide edits: typecheck and lint exit 0. Tests: 7268, 7239 pass, 25 fail, 4 skipped. The 22 failing names are all in check-baseline.txt.
+
+### 2026-12-23, sub-orchestrator: code-review round 1 pass 1 on 39236cef: failed
+
+Standards (SWE-2.1): 5 findings, 3 hard. Spec (SWE-2.1): 0 findings. Its comparison of the old guide with the new guide and the reference found no lost fact. Change size: about 1,120 lines, most of it documentation that moved.
+
+- Fixed: the guide made general statements that hold only for some commands. They were: every reply has a cursor, every answer has `correct` and `thinking`, `unread_input` is only typed text, LearnHarness shuffles all options. A read of the full guide against the reference found two more, and they are fixed too: a refusal saves nothing (a graph write can fail in part), and a repeat reply always has the open question. (mechanism: guide-general-statement)
+- Fixed: the guide's section 5 gave port 3000 with no note for another port. (mechanism: guide-fixed-port)

@@ -32,7 +32,7 @@ Repeat `lh show no-such-lesson` until it prints the `not_found` line. The first 
 lh lesson new --title 'Binary search' --key binary-search-1 --prompt 'I want to understand why binary search is fast.'
 ```
 
-`--prompt` is the learner's request, in their words. The reply has the lesson `id` and a `cursor`. In the examples, `L` is the lesson id and `C` is the `cursor` of the latest reply. Every reply gives you a new cursor: always send the newest one.
+`--prompt` is the learner's request, in their words. The reply has the lesson `id` and a `cursor`. In the examples, `L` is the lesson id and `C` is the `cursor` of the latest reply. Always send the newest cursor you have. A reply without one (a wrong command line, or no answer from LearnHarness) leaves it as it was.
 
 Check once that `/workspace/lh-data/chats/<lesson id>.json` exists. If it does not, another LearnHarness holds the port ([Setup](external-teacher-reference.md#1-setup)).
 
@@ -43,11 +43,11 @@ To resume a lesson, run `lh show "$L"`. It returns the phase, the plan, the open
 1. **Ask.** Run one question command. Its `text` field carries everything you want to say before the question: the result of the last answer, then the next piece of teaching. Use Markdown, `$...$` math, and as many paragraphs as you need.
 2. **Send one chat message**, built from the reply:
    - your `text`, then the question.
-   - the options from `openQuestion.options`, as `number. label`, in that order. LearnHarness shuffles them, so your own order is wrong. Show no `value` and nothing from `openQuestion.input`, which holds the correct answer for you to grade with.
+   - the options from `openQuestion.options`, as `number. label`, in that order. LearnHarness shuffles them for `probe` and `quiz`, so your own order is wrong. Show no `value` and nothing from `openQuestion.input`, which holds the correct answer for you to grade with.
    - the widget that collects the answer, in this same message. Only your main chat agent can raise a widget.
 3. **Wait** for the learner.
 4. **Save** the answer with `lh submit`. Do it silently, with no "got it, saving".
-5. **Read the reply.** The item in `items` has `correct` and the learner's `thinking`. Go to 1: the result goes in the next question's `text`.
+5. **Read the reply.** The item in `items` holds the answer: `correct` for a `probe` or `quiz`, and `thinking` when the learner gave a reason. Go to 1: the result goes in the next question's `text`.
 
 In chat, write inline math as `\( ... \)`, because a single `$` does not render there. `$$...$$` and `mermaid` blocks render as they are.
 
@@ -155,6 +155,8 @@ After a wrong answer, repair it in the next `text`, then ask about the same step
 
 ## 5. Pictures and the lesson page
 
+If LearnHarness is not on port 3000, use your port in both addresses.
+
 - **Send a screenshot** when a question holds something chat cannot show, such as a table, laid-out code, or a plan too wide for a phone. Take it from `http://127.0.0.1:3000/chat/<lesson id>/card`, and put it in the same message, before the widget.
 - **Offer the lesson page** when the learner asks for it, or a diagram needs it: they press "Take over" and open `http://127.0.0.1:3000/chat/<lesson id>`. When they press "I'm done", run `lh answer "$L"` for what they did there. If an item has `images`, look at the page before you reply.
 
@@ -175,15 +177,15 @@ If you teach more after this, do the three steps again.
 
 ## 7. When a command is refused
 
-A refusal saves nothing. Its `code` says why:
+A refusal adds nothing to the lesson. Its `code` says why:
 
 | code | do this |
 |---|---|
-| `unread_input` | The learner typed something on the lesson page. Read `items`, then run the command again with the new `cursor`. Answer them in your next `text`. |
+| `unread_input` | The learner did something on the lesson page: a message, an answer or a skip. Read `items`, then run the command again with the new `cursor`. Answer them in your next `text`. |
 | `open_question` | Get the open question's answer or skip first. |
 | `invalid` | Fix what `problems` says. |
 | `wrong_phase` | Use a kind from `allowed`. |
 | `bad_after`, `no_open_question` | Use the cursor of your latest reply. |
 | `unreachable` (exit 3) | Run `lh show no-such-lesson`. If it prints `not_found`, LearnHarness is up but slow, because the first use of a command compiles it: run your command again. If not, start it (section 1). |
 
-If a reply never came, run the same command again with the same `--after` and the same text. If the first one was saved, the reply says `"repeat":true`, saves nothing, and still has the open question. For any other code, see [Refusals](external-teacher-reference.md#5-refusals-and-recovery).
+If a reply never came, run the same command again with the same `--after` and the same text. If the first one was saved, the reply says `"repeat":true` and nothing is saved again. For a question that is still open, the reply has `openQuestion`. For any other code, see [Refusals](external-teacher-reference.md#5-refusals-and-recovery).
