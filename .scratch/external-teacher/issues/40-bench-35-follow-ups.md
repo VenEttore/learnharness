@@ -74,3 +74,39 @@ Seats: Standards and Spec, both acpRegistry_devin swe-2-1-medium. Standards: 0 h
 - For ticket 41 or later, not edited here: `answerItem` (src/server/bot-run.ts:212) throws on a stored `answers: [null]`. No path could store that record: `compactAnswerForModel` throws on it before the save, and the parser now refuses it.
 - Declined: refusing an empty answer object. Absent fields are accepted (settled), and the card renders for `{}` (checked with a static render).
 - Declined: sharing the fixtures of the two test files. Test files here are self-contained.
+
+### 2026-12-23, sub-orchestrator: interrogate round 1 on 778dfa86
+
+Seats on linuxdev: A callers (cursor grok-4.7), C test oracle (opencode anthropic/claude-haiku-5-5), D live server (acpRegistry_devin swe-2-1-medium). Seat B, stored records, stopped twice with no report and runs again on the fixed commit. A: 0 findings. C: 7 findings, all missing test power. D: 1 finding.
+
+Act On (D), real-use:
+
+- Fixed: a JSON list as the `answer` passed the object check. The server answered 200, closed the question and lost the pick. It is now 400, and nothing is saved. The test failed with 200 before the fix. A skip that is a list was already 400, because a list from JSON cannot carry `dismissed: true`. (mechanism: list-passes-object-check)
+
+Below the bar (C). C1 to C4 have one cause: the test built its expectation from the field list that it checks.
+
+- Fixed: C1 to C4. The test now names the wrong values that each of the 21 fields may hold. (mechanism: test-expects-from-code-under-test)
+- Fixed: C5. A pick whose value is null is now in the test of accepted records. (mechanism: missing-accepted-case)
+- Fixed: C7. A text send now shows that the banner goes by the code, not by the input type. (mechanism: missing-accepted-case)
+- Declined: C6. tests/native-input-images.test.ts already catches it.
+- Cut, as C proved: the Markdown-export test, the explain and skip copies of the matrix test, and the skipped question whose call cannot be read.
+
+Proof at fd125a7b, one run each: 27 changes to the code, each alone. They loosen each of the 21 fields, the row label, the row index and the correctIndices items, refuse a null pick value, accept a list, and limit the banner to the three types. Each one turned a test red. The unchanged code was green.
+
+Also:
+
+- A stored flag with the wrong type (`correct: "true"`) is left out when a stored answer is read. This is intended. The Markdown export and the session evidence also read flags strictly.
+- `40/bad-answer-page.sh` stops its server on Windows with the functions of phase-c-smoke.sh. Run at fd125a7b on ATHENA: PASS, 5 checks and the 500 control. No listener was left.
+- The slow red run on linuxdev did not come back on ATHENA. The same red test took 10 s, of which the test itself was 0.12 s. The cause on linuxdev was not found.
+- docs/external-teacher.md and docs/external-teacher-reference.md agree with the refusals. The page still stores `confidence` `null` and `150` as sent, and `lh submit` still answers `refused` with the page's error text.
+- Checks: typecheck and lint pass; 158 of 158 tests in the four test files of this ticket.
+
+### Diagnosis 2026-12-23, accepted cases
+
+(mechanism: missing-accepted-case)
+
+- Symptom: two rules of the change had a test for one side only (a null pick value, and the banner for a fourth input type).
+- Shared premise: "a rule is tested when the examples that the ticket names are tested".
+- Class: each condition in the diff that accepts or refuses. They are: a null field, an absent field, a string pick, a pick with an absent or null value, a missing `answers` list, the good rows of a list with a bad row, the two checks on a skip, a 422 with the code, a 422 with another code, and a 400 for a retry.
+- Test: each condition was changed alone, 11 changes, one run each on ATHENA. 9 turned a test red. The pick with an absent value turned none red. It is now in the test of accepted records, and that change turns the test red. The 400 for a retry is caught by tests/retry-failed-turn.test.ts, which was not in the first run.
+- No condition is left without a test on each side. No product code changed.

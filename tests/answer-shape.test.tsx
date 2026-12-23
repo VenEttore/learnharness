@@ -42,7 +42,7 @@ describe("a stored answer whose options is a string", () => {
 
 describe("readableAnswer", () => {
 	it("returns a well-formed record itself, older partial forms included", () => {
-		for (const saved of [answered, { ...answered, answers: ["Seven"] }, { ...answered, options: undefined, confidence: null }, { ...answered, answers: [{ index: 2, label: "Seven", value: null }] }]) {
+		for (const saved of [answered, { ...answered, answers: ["Seven"] }, { ...answered, options: undefined, confidence: null }, { ...answered, answers: [{ index: 2, label: "Seven" }, { index: 1, label: "Nine", value: null }] }]) {
 			assert.equal(readableAnswer(saved as never), saved);
 		}
 	});
