@@ -17,3 +17,13 @@ From Ven's bench of ticket 35 (2026-11-26, via the Watcher). Blocked by 37 so th
 The command in docs/agents/check.md, compared with check-baseline.txt, and the smoke PASS.
 
 ## Comments
+
+### 2026-12-23, child: built at ccfd50c3
+
+- v0.9.3 fixes neither item. `answerForPresentation` still calls `saved.map` on the string, and components/session-core.ts still unwraps the error text only for a 400.
+- How the bad record was written: `POST /api/chat` with an `answer` input stored the answer object as sent. `parseChatInput` checked only that it is an object. `POST /api/chats/:id/dismiss` did the same for a skip. Both could still write it on 0.9.3, on any lesson. `lh submit` cannot write it: it builds the answer with the page's own `buildAnswer`. The `/api/external` routes take no answers.
+- Refusal: src/core/answer-shape.ts (new) lists what each field must be. Both parsers return 400 with the field name and save nothing. An absent or null field and a string pick stay accepted.
+- Reading: components/chat.tsx and src/core/side-chat.ts read a stored answer through `readableAnswer`, which leaves out a wrong field or row. The Markdown export and the session evidence already skipped such rows.
+- What the page shows for the record: the question, the verdict, the explanation and the rest of the lesson. The option rows are missing, because the record does not hold them.
+- Banner: a 422 with the code `bot_run_lesson` shows its error text. Any other 422 body stays as it is, because the page parses it.
+- Check at ccfd50c3: typecheck and lint pass; tests 7255/7284, 25 fail, 4 skipped, no failed id outside check-baseline.txt. Smoke PASS. `40/bad-answer-page.sh` on a real `next dev`: the page of the bad record is 200, the same answer on an open question is 400, and the page with the old chat.tsx is 500.
