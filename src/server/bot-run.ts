@@ -355,10 +355,10 @@ function latestPlan(messages: readonly LhMessage[]): PlanTree | null {
 	return null;
 }
 
-/** The open question as show, answer and a question turn's reply report it: its call id, tool,
- *  lead-in `text` ("" for none, as a message's `text`), input, and
- *  `options` numbered as the card and `lh submit` number them ([] for a
- *  question without options). */
+/** The open question as show, answer and a question turn's reply report
+ *  it: its call id, tool, lead-in `text` ("" for none, as a message's
+ *  `text`), input, and `options` numbered as the card and `lh submit`
+ *  number them ([] for a question without options). */
 function openQuestionOf(messages: readonly LhMessage[]): { toolCallId: string; tool: string; text: string; input: unknown; options: NumberedQuestionOption[] } | null {
 	const open = danglingQuestionOf(messages);
 	if (!open) return null;

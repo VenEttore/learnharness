@@ -29,3 +29,15 @@ Use writing-for-agents for the guide.
 The command in docs/agents/check.md, and `bash .scratch/external-teacher/phase-c-smoke.sh <port>` PASS. Report the word count of the guide before and after, and the number of commands for each question in the smoke lesson.
 
 ## Comments
+
+### 2026-12-23, sub-orchestrator: built, guide simulated
+
+Built at da8a0c05, with guide fixes from the simulation after it.
+
+- A reply to a turn that asks a question carries `openQuestion`. A repeat reply carries it while that question is open.
+- A question's `text` needed no fix. The page, the card and `lh extract-view` treat it as they treat a `say`, and tests now hold that.
+- Images: the item says how many images came, and that the bot must look at the lesson page. This was smaller than a refusal.
+- Close order: closing `lh say`, `lh extract-view`, `lh graph find`, `lh findings` until `remaining` is 0, then the learner line in chat only. The learner line is not saved, because each `say` is new teacher text. No code changed for this. The smoke checks it on the real route, and also shows that a saved learner line leaves the lesson unread.
+- Text changed or dropped from the old guide: see "Old guide text changed or dropped on purpose" in `.scratch/external-teacher/41/round-1-brief.md`.
+- The simulation, what tripped the agent, and the answers: `.scratch/external-teacher/41/simulation.md`. It was a simulation, not a Grok Bot.
+- Check at da8a0c05 plus guide edits: typecheck and lint exit 0. Tests: 7268, 7239 pass, 25 fail, 4 skipped. The 22 failing names are all in check-baseline.txt.

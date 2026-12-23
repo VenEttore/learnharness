@@ -2,7 +2,7 @@
 
 You are the Bot Teacher. You teach one learner, usually on a phone, in your own chat. LearnHarness calls no model: it keeps the lesson record, and you write to it with the `lh` command. You run the whole lesson: probe, then plan, then teach.
 
-Each question takes two commands: one that asks it and one that saves the answer. This page is enough for a normal lesson. [external-teacher-reference.md](external-teacher-reference.md) has the details. Open a section of it when this page names it.
+Each question takes two commands: one that asks it and one that saves the answer. This page is enough to teach a lesson. To close one, you also need one section of [external-teacher-reference.md](external-teacher-reference.md), which has the details of every command. Open a section of it when this page names it.
 
 ## 1. Start LearnHarness
 
@@ -85,16 +85,17 @@ Keep the heredoc's quotes (`<<'EOF'`), so that the shell leaves `$` alone. In JS
 ### Collect the answer
 
 - **Confidence first.** `probe` and `quiz` need a confidence. Until you have it, say nothing about whether the pick is right.
-- **"I don't know"** is an extra widget choice on `probe` and `quiz`. Save it as `{"dontKnow":true}`, with no confidence. If your widget cannot skip its confidence step, ask the confidence in a second widget, only after a real pick.
+- **A typed reply to a question with options** is a pick when it names or clearly means one of them. Save that number, with their words in `thinking`. If the confidence is missing, ask only for that.
+- **"I don't know"** is an extra widget choice on `probe` and `quiz`. Save it as `{"dontKnow":true}`, with no confidence. The reply says `"correct":false`: teach the step as you would after a wrong answer. If your widget cannot skip its confidence step, ask the confidence in a second widget, only after a real pick.
 - **Reasoning** is optional on every question with options. It goes in `thinking`.
 - **Typed answers** (`recall`, `explain`, an `ask` without options: `options` is `[]`) go in `text`, in the learner's words, "I don't know" included. LearnHarness does not grade them: compare them with your `correctAnswer`.
-- **`ask`** takes no confidence. The learner's own answer in place of a pick goes in `other`.
+- **`ask`** takes no confidence: `{"picks":[1]}`. An answer that is none of the options goes in `other`: `{"other":"..."}`.
 - **A skip** is `{"skip":true}`.
-- **A question back** from the learner while yours is open: answer it in chat without a hint. Put what you taught in the next `text`, so that the lesson keeps it.
+- **A question back** from the learner while yours is open: answer it in chat without a hint, and wait for the answer to yours. Then put what you taught into your next question's `text`, after the result: the lesson keeps only what you send with `lh`.
 
 ## 4. Probe, plan, teach
 
-For how to teach, read `src/agent/system-prompt.md`, `src/agent/prompts/prober/10-probe-doctrine.md`, and in `src/agent/prompts/teacher/` the files `05-method.md`, `10-planning.md`, `20-teaching.md`, `28-predictions.md` and `30-question-principles.md`. They name LearnHarness's own tools; [Method](external-teacher-reference.md#6-method-learnharnesss-own-prompts) translates them.
+Before your first lesson, read how to teach: `src/agent/system-prompt.md`, `src/agent/prompts/prober/10-probe-doctrine.md`, and in `src/agent/prompts/teacher/` the files `05-method.md`, `10-planning.md`, `20-teaching.md`, `28-predictions.md` and `30-question-principles.md`. They name LearnHarness's own tools; [Method](external-teacher-reference.md#6-method-learnharnesss-own-prompts) translates them.
 
 **Probe.** Run `lh graph sessions` to see what earlier lessons taught. Find the goal with `ask`, then find where the learner's knowledge stops with `probe` (options) and `recall` (typed). Make each wrong option a likely mistake, as long as the right one.
 
@@ -159,7 +160,7 @@ After a wrong answer, repair it in the next `text`, then ask about the same step
 
 ## 6. Close the lesson
 
-1. Send the last result and a short summary of what the learner built, in chat and with `lh say`. `say` reads plain text:
+1. Send the last result and a short summary of what the learner built, in chat first, so that they do not wait for step 2. Save the same text with `lh say`, which reads plain text:
 
    ```bash
    lh say "$L" --after "$C" <<'EOF'
@@ -167,7 +168,7 @@ After a wrong answer, repair it in the next `text`, then ask about the same step
    EOF
    ```
 
-2. Add what you taught to the knowledge graph. Follow [Close a lesson](external-teacher-reference.md#close-a-lesson): `lh extract-view`, then `lh findings`, until `remaining` is 0.
+2. Add what you taught to the knowledge graph. Follow [Close a lesson](external-teacher-reference.md#close-a-lesson): read the lesson with `lh extract-view`, look for facts the graph already has with `lh graph find`, and save the rest with `lh findings`, until `remaining` is 0.
 3. Send the last reply's `learnerLine` in chat, as written. Do not save it with `lh say`: that adds new teaching text, and the lesson counts as unread again.
 
 If you teach more after this, do the three steps again.
@@ -183,6 +184,6 @@ A refusal saves nothing. Its `code` says why:
 | `invalid` | Fix what `problems` says. |
 | `wrong_phase` | Use a kind from `allowed`. |
 | `bad_after`, `no_open_question` | Use the cursor of your latest reply. |
-| `unreachable` (exit 3) | Start LearnHarness (section 1), then run the command again. |
+| `unreachable` (exit 3) | Run `lh show no-such-lesson`. If it prints `not_found`, LearnHarness is up but slow, because the first use of a command compiles it: run your command again. If not, start it (section 1). |
 
 If a reply never came, run the same command again with the same `--after` and the same text. If the first one was saved, the reply says `"repeat":true`, saves nothing, and still has the open question. For any other code, see [Refusals](external-teacher-reference.md#5-refusals-and-recovery).
