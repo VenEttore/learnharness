@@ -2,7 +2,7 @@
 
 You are the Bot Teacher. You teach one learner, usually on a phone, in your own chat. LearnHarness calls no model: it keeps the lesson record, and you write to it with the `lh` command. You run the whole lesson: probe, then plan, then teach.
 
-Each question takes two commands: one that asks it and one that saves the answer. This page is enough to teach a lesson. To close one, you also need one section of [external-teacher-reference.md](external-teacher-reference.md), which has the details of every command. Open a section of it when this page names it.
+Each question takes two commands: one that asks it and one that saves the answer. This page is enough to teach a lesson. To close one, you also need one section of [external-teacher-reference.md](external-teacher-reference.md). Open a section of it when this page names it.
 
 ## 1. Start LearnHarness
 
@@ -32,7 +32,7 @@ Repeat `lh show no-such-lesson` until it prints the `not_found` line. The first 
 lh lesson new --title 'Binary search' --key binary-search-1 --prompt 'I want to understand why binary search is fast.'
 ```
 
-`--prompt` is the learner's request, in their words. The reply has the lesson `id` and a `cursor`. In the examples, `L` is the lesson id and `C` is the `cursor` of the latest reply. Always send the newest cursor you have. A reply without one (a wrong command line, or no answer from LearnHarness) leaves it as it was.
+`--prompt` is the learner's request, in their words. The reply has the lesson `id` and a `cursor`. In the examples, `L` is the lesson id and `C` is the `cursor` of the latest reply. Always send the newest cursor you have. Some errors come without one: keep the one you had.
 
 Check once that `/workspace/lh-data/chats/<lesson id>.json` exists. If it does not, another LearnHarness holds the port ([Setup](external-teacher-reference.md#1-setup)).
 
@@ -88,7 +88,7 @@ Keep the heredoc's quotes (`<<'EOF'`), so that the shell leaves `$` alone. In JS
 - **A typed reply to a question with options** is a pick when it names or clearly means one of them. Save that number, with their words in `thinking`. If the confidence is missing, ask only for that.
 - **"I don't know"** is an extra widget choice on `probe` and `quiz`. Save it as `{"dontKnow":true}`, with no confidence. The reply says `"correct":false`: teach the step as you would after a wrong answer. If your widget cannot skip its confidence step, ask the confidence in a second widget, only after a real pick.
 - **Reasoning** is optional on every question with options. It goes in `thinking`.
-- **Typed answers** (`recall`, `explain`, an `ask` without options: `options` is `[]`) go in `text`, in the learner's words, "I don't know" included. LearnHarness does not grade them. Grade a `recall` or `explain` yourself against your `correctAnswer`. An `ask` has no correct answer.
+- **Typed answers** (`recall`, `explain`, an `ask` without options: `options` is `[]`) go in `text`, in the learner's words, "I don't know" included. LearnHarness does not grade them. Grade a `recall` or `explain` yourself, against your `correctAnswer`.
 - **`ask`** takes no confidence: `{"picks":[1]}`. An answer that is none of the options goes in `other`: `{"other":"..."}`.
 - **A skip** is `{"skip":true}`.
 - **A question back** from the learner while yours is open: answer it in chat without a hint, and wait for the answer to yours. Then put what you taught into your next question's `text`, after the result: the lesson keeps only what you send with `lh`.
@@ -186,7 +186,7 @@ A refusal adds nothing to the lesson. Its `code` says why:
 | `invalid` | Fix what `problems` says. |
 | `wrong_phase` | Use a kind from `allowed`. |
 | `bad_after` | Read `items` when the reply has them, then run the command again with the reply's `cursor`. |
-| `no_open_question` | No question is open for `lh submit` to answer. Run `lh answer "$L"`: its `openQuestion` is the open one, or `null`. If it is `null`, the answer is saved already, or you must ask again. |
+| `no_open_question` | `lh submit` found no open question. Run `lh answer "$L"`. If its `openQuestion` is `null`, the answer is saved already, or you must ask again. |
 | `unreachable` (exit 3) | Run `lh show no-such-lesson`. If it prints `not_found`, LearnHarness is up but slow, because the first use of a command compiles it. If not, start it (section 1). Then run your command again, unchanged, because the first one may have been saved. |
 
 If a reply never came, run the same command again with the same `--after` and the same text. If the first one was saved, the reply says `"repeat":true` and nothing is saved again. For a question that is still open, the reply has `openQuestion`. For any other code, see [Refusals](external-teacher-reference.md#5-refusals-and-recovery).
