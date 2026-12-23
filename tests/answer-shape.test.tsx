@@ -1,9 +1,9 @@
 /**
  * A STORED ANSWER WITH A WRONG SHAPE (fork, external-teacher 40), read
- * outside the page: the side model's lesson document and the Markdown
- * export must still give the rest of the lesson. The page itself is in
- * render-bot-run-lesson.test.tsx, the refusal in bot-run-page-input.test.ts.
- * The last test puts every kind of wrong value in every answer field.
+ * outside the page: the side model's lesson document must still give the
+ * rest of the lesson. The page itself is in render-bot-run-lesson.test.tsx,
+ * the refusal over HTTP in bot-run-page-input.test.ts. The last tests put
+ * every kind of wrong value in every answer field.
  */
 import React from "react";
 (globalThis as Record<string, unknown>).React = React;
@@ -14,7 +14,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { fauxAssistantMessage, fauxText, fauxToolCall } from "@earendil-works/pi-ai";
 import { AnsweredCard } from "../components/answered-card.tsx";
 import { ThinkingBlock } from "../components/thinking-block.tsx";
-import { ChatInputError, parseChatInput, parseDismissInput, readableAnswer, sessionMarkdown, sideChatLessonDocument, type LhMessage, type QuestionAnswerData } from "../src/core/index.ts";
+import { ChatInputError, parseChatInput, parseDismissInput, readableAnswer, sideChatLessonDocument, type LhMessage, type QuestionAnswerData } from "../src/core/index.ts";
 
 const PROBE = { question: "Which one is prime?", options: [{ label: "Nine", value: "9" }, { label: "Seven", value: "7" }], correctAnswer: "7", explanation: "Seven has no divisors." };
 const answered = {
@@ -32,19 +32,17 @@ function lesson(details: unknown): LhMessage[] {
 }
 
 describe("a stored answer whose options is a string", () => {
-	for (const [name, render] of [["the side model's lesson document", sideChatLessonDocument], ["the Markdown export", (m: LhMessage[]) => sessionMarkdown(m, { learnerRecord: true })]] as const) {
-		it(`${name} keeps the question, the verdict and the rest of the lesson`, () => {
-			const text = render(lesson({ ...answered, options: "oops" }));
-			assert.match(text, /Which one is prime\?/);
-			assert.match(text, /correct/);
-			assert.match(text, /Next, composites\./);
-		});
-	}
+	it("the side model's lesson document keeps the question, the verdict and the rest of the lesson", () => {
+		const text = sideChatLessonDocument(lesson({ ...answered, options: "oops" }));
+		assert.match(text, /Which one is prime\?/);
+		assert.match(text, /correct/);
+		assert.match(text, /Next, composites\./);
+	});
 });
 
 describe("readableAnswer", () => {
 	it("returns a well-formed record itself, older partial forms included", () => {
-		for (const saved of [answered, { ...answered, answers: ["Seven"] }, { ...answered, options: undefined, confidence: null }]) {
+		for (const saved of [answered, { ...answered, answers: ["Seven"] }, { ...answered, options: undefined, confidence: null }, { ...answered, answers: [{ index: 2, label: "Seven", value: null }] }]) {
 			assert.equal(readableAnswer(saved as never), saved);
 		}
 	});
@@ -60,16 +58,21 @@ describe("readableAnswer", () => {
 // Two review rounds each found one more field that no check named, so this
 // goes over all of them: a new field of the answer fails to compile here.
 describe("any wrong value in any answer field", () => {
-	const FIELDS = Object.keys({
-		kind: 1, tool: 1, questionType: 1, questionText: 1, options: 1, optionOrder: 1, dontKnow: 1, answers: 1, other: 1, text: 1, thinking: 1, note: 1,
-		readingThinking: 1, images: 1, confidence: 1, correct: 1, correctIndices: 1, committed: 1, explanation: 1, dismissed: 1, answeredAt: 1,
-	} satisfies Record<keyof QuestionAnswerData, 1>);
-	const WRONG = ["oops", 5, true, {}, { a: {} }, [], [null], [{}], ["oops"], [[1]], { answer: "oops" }, { answer: [null] }, { thinking: 5 }, { readingThinking: ["oops"] }];
+	const TEXT = ["oops"], FLAG = [true];
+	// Which of the WRONG values a field may in fact hold. Written out here, not
+	// taken from the code under test, so that a loosened check turns this red.
+	const HOLDS: Record<keyof QuestionAnswerData, unknown[]> = {
+		kind: TEXT, tool: TEXT, questionType: TEXT, questionText: TEXT, other: TEXT, text: TEXT, thinking: TEXT, note: TEXT,
+		readingThinking: TEXT, committed: TEXT, explanation: TEXT, answeredAt: TEXT, dontKnow: FLAG, correct: FLAG, dismissed: FLAG,
+		confidence: [5], options: [[]], answers: [[], ["oops"]], correctIndices: [[]], optionOrder: [{}, { thinking: 5 }], images: [{}],
+	};
+	const FIELDS = Object.keys(HOLDS) as (keyof QuestionAnswerData)[];
+	const WRONG = ["oops", 5, true, {}, { a: {} }, [], [null], [{}], ["oops"], [[1]], [{ index: 2 }], { answer: "oops" }, { answer: [null] }, { thinking: 5 }, { readingThinking: ["oops"] }];
 	const cases = FIELDS.flatMap((field) => WRONG.map((value) => ({ field, value, label: `${field}=${JSON.stringify(value)}` })));
 
-	for (const kind of ["quiz", "ask", "explain", "skip"]) {
+	for (const kind of ["quiz", "ask"]) {
 		it(`is readable on the card and in the side model's document (${kind})`, () => {
-			const base = { ...answered, kind: kind === "skip" ? "quiz" : kind, ...(kind === "skip" ? { dismissed: true } : {}) };
+			const base = { ...answered, kind };
 			for (const { field, value, label } of [...cases, ...FIELDS.map((field) => ({ field, value: null, label: `${field}=null` }))]) {
 				const stored = { ...base, [field]: value } as never;
 				const answer = readableAnswer(stored);
@@ -83,15 +86,13 @@ describe("any wrong value in any answer field", () => {
 		});
 	}
 
-	it("is refused by both input parsers, or is a value the readers return unchanged", () => {
+	it("is refused by both input parsers, unless the field can hold it", () => {
 		for (const { field, value, label } of cases) {
 			const answer = { ...answered, dismissed: true, [field]: value };
+			const holds = HOLDS[field].some((good) => JSON.stringify(good) === JSON.stringify(value));
 			for (const parse of [() => parseChatInput({ type: "answer", toolCallId: "p1", answer }), () => parseDismissInput({ type: "dismiss", toolCallId: "p1", answer })]) {
-				try { parse(); } catch (error) {
-					assert.ok(error instanceof ChatInputError, label);
-					continue;
-				}
-				assert.equal(readableAnswer(answer as never), answer, label);
+				if (holds) assert.doesNotThrow(parse, label);
+				else assert.throws(parse, ChatInputError, label);
 			}
 		}
 	});

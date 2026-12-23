@@ -333,6 +333,14 @@ describe("page input a bot-run lesson refuses", () => {
 		});
 	}
 
+	it("an answer that is a list is 400, saves nothing and keeps the question open", async () => {
+		const chat = botLesson("Wrong answer: a list", true);
+		const seeded = seedOpenAsk(chat.id, "call-ask");
+		const res = await handleChatRequest(post(chat.id, { type: "answer", toolCallId: "call-ask", answer: [{ index: 1, label: "Algebra", value: "Algebra" }] }), throwingBuilder);
+		assert.equal(res.status, 400);
+		assert.deepEqual(chatStore.getChat(chat.id)!.messages, seeded);
+	});
+
 	for (const [name, wrong] of [["options as a string", { options: "oops" }], ["an image that is no image", { images: { answer: [{}] } }]] as const) it(`a skip with ${name} is 400 and saves nothing`, async () => {
 		const chat = botLesson(`Wrong skip: ${name}`, true);
 		const seeded = seedOpenAsk(chat.id, "call-ask");

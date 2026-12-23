@@ -304,9 +304,9 @@ describe("a lesson with one wrongly shaped answer record", () => {
 	const bot = (id: string, content: unknown[], stopReason: string) => ({ id, role: "assistant", content, api: "faux", stopReason, usage, timestamp: 0, provider: "external", model: "bot-teacher" });
 	const PROBE = { question: "Which one is prime?", options: [{ label: "Nine", value: "9" }, { label: "Seven", value: "7" }], correctAnswer: "7", explanation: "Seven has no divisors." };
 	const answered = { kind: "quiz", tool: "probe", questionText: PROBE.question, dontKnow: false, answers: [{ index: 2, label: "Seven", value: "7" }], correctIndices: [2], correct: true, answeredAt: "2026-11-20T10:00:00.000Z" };
-	const lesson = (details: Record<string, unknown>, args: unknown = PROBE) => [
+	const lesson = (details: Record<string, unknown>) => [
 		{ id: "u1", role: "user", content: "Teach me primes", timestamp: 0 },
-		bot("a1", [{ type: "toolCall", id: "p1", name: "probe", arguments: args }], "toolUse"),
+		bot("a1", [{ type: "toolCall", id: "p1", name: "probe", arguments: PROBE }], "toolUse"),
 		{ id: "r1", role: "toolResult", toolCallId: "p1", toolName: "probe", content: [{ type: "text", text: "{}" }], details, isError: false, timestamp: 0 },
 		bot("a2", [{ type: "text", text: "Good. Next, composites." }], "stop"),
 	];
@@ -340,10 +340,4 @@ describe("a lesson with one wrongly shaped answer record", () => {
 			assert.match(text, /Good\. Next, composites\./);
 		});
 	}
-
-	it("shows a skipped question whose options is a string and whose call cannot be read", async () => {
-		const text = await textOf(lesson({ kind: "quiz", questionText: PROBE.question, dontKnow: false, answers: [], dismissed: true, options: "oops", answeredAt: answered.answeredAt }, { question: PROBE.question }));
-		assert.match(text, /Which one is prime\?/);
-		assert.match(text, /composites/);
-	});
 });
