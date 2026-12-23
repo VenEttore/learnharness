@@ -28,3 +28,14 @@ The command in docs/agents/check.md, compared with check-baseline.txt, and the s
 - Banner: a 422 with the code `bot_run_lesson` shows its error text. Any other 422 body stays as it is, because the page parses it.
 - Check at ccfd50c3: typecheck and lint pass; tests 7255/7284, 25 fail, 4 skipped, no failed id outside check-baseline.txt. `40/bad-answer-page.sh` on a real `next dev`: the page of the bad record is 200, the same answer on an open question is 400, and the page with the old chat.tsx is 500.
 - Correction: commit 35a7ac96 said "Smoke PASS" before the result was read. That run failed (99 checks): Turbopack aborted `next dev` with "task is missing in memory or persistent storage". It ran directly after `40/bad-answer-page.sh`, which swaps chat.tsx and stops its server, so a stale `.next/dev` cache is the likely cause (not proven). After `.next/dev` was deleted, the smoke on the same code gave PASS, 125 ok. One run each.
+
+### 2026-12-23, child: code-review round 1 pass 1 on 6898d992: failed
+
+Seats: Standards and Spec, both acpRegistry_devin swe-2-1-medium. Standards: 4 findings (2 hard, 1 nit, 1 judgement). Spec: 2 findings (both partial).
+
+- Fixed: a skip with a malformed `images` field reached `nativeAnswerContent` and gave 500, or was stored. `parseDismissInput` now runs the same image validator as the answer parser. The new test failed without that line. (mechanism: unlisted-answer-field)
+- Fixed: the field list now fails to compile when `QuestionAnswerData` gets a field that the list does not name. (mechanism: field-list-drift)
+- Fixed: `optionOrder` values and a pick's `value` are now checked too. No reader failed on them; the check now matches the declared type. (mechanism: shallow-field-check)
+- Corrected: the comment on `readableAnswer` said "absent" where the code gives undefined, and did not say that a record without `answers` is copied. (mechanism: comment-wording)
+- For ticket 41, not edited here: docs/external-teacher.md:291 says that the server stores any `confidence` as sent (`null`, `150`, `"high"`). `"high"` is now 400. `null` and `150` are still stored.
+- Declined: a check of the `questionType` words. The page reads any other string as a check question (`normalizeQuizType`).

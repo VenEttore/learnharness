@@ -130,6 +130,7 @@ export function parseDismissInput(input: unknown): DismissInput {
 		throw new ChatInputError("dismiss input's answer must be a dismissal (dismissed: true)");
 	}
 	assertAnswerShape(answer);
+	parseImageChannels(answer.images);
 	return { type: "dismiss", toolCallId: i.toolCallId, answer };
 }
 

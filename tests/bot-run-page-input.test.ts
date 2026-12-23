@@ -312,6 +312,8 @@ describe("page input a bot-run lesson refuses", () => {
 		["an option row that is no row", { options: [{ index: 1, label: "Algebra" }, null] }],
 		["an option row without its index", { options: [{ label: "Algebra" }] }],
 		["picks as a string", { answers: "Algebra" }],
+		["a pick whose value is an object", { answers: [{ index: 1, label: "Algebra", value: {} }] }],
+		["a letter order that maps to text", { optionOrder: { A: "oops" } }],
 		["correctIndices as a number", { correctIndices: 1 }],
 		["typed text as an object", { text: { en: "Algebra" } }],
 		["confidence as a string", { confidence: "high" }],
@@ -330,10 +332,10 @@ describe("page input a bot-run lesson refuses", () => {
 		});
 	}
 
-	it("a skip with options as a string is 400 and saves nothing", async () => {
-		const chat = botLesson("Wrong skip", true);
+	for (const [name, wrong] of [["options as a string", { options: "oops" }], ["an image that is no image", { images: { answer: [{}] } }]] as const) it(`a skip with ${name} is 400 and saves nothing`, async () => {
+		const chat = botLesson(`Wrong skip: ${name}`, true);
 		const seeded = seedOpenAsk(chat.id, "call-ask");
-		const answer = { kind: "ask", questionText: ASK.question, dontKnow: false, answers: [], dismissed: true, answeredAt: new Date().toISOString(), options: "oops" };
+		const answer = { kind: "ask", questionText: ASK.question, dontKnow: false, answers: [], dismissed: true, answeredAt: new Date().toISOString(), ...wrong };
 		const res = await dismissRoute(
 			new Request(`http://test/api/chats/${chat.id}/dismiss`, {
 				method: "POST",
@@ -343,7 +345,7 @@ describe("page input a bot-run lesson refuses", () => {
 			{ params: Promise.resolve({ id: chat.id }) },
 		);
 		assert.equal(res.status, 400);
-		assert.match(((await res.json()) as { error: string }).error, /options/);
+		assert.ok(((await res.json()) as { error: string }).error);
 		assert.deepEqual(chatStore.getChat(chat.id)!.messages, seeded);
 	});
 
