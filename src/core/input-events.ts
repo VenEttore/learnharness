@@ -185,9 +185,10 @@ export function dismissAppends(record: { messages: LhMessage[] }, input: Dismiss
 export class ChatInputError extends Error {}
 
 /** Fork (external-teacher 40): a field with the wrong shape is refused
- *  here, before it is stored; a reader could fail on it. */
+ *  here, before it is stored; a reader could fail on it. A list names no
+ *  field, so it would close the question without the pick. */
 function assertAnswerShape(answer: object): void {
-	const problem = answerShapeProblem(answer);
+	const problem = Array.isArray(answer) ? "answer must be an object, not a list" : answerShapeProblem(answer);
 	if (problem) throw new ChatInputError(problem);
 }
 

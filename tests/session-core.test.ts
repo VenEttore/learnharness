@@ -619,12 +619,13 @@ describe("provider-error banner (live and saved)", () => {
 	});
 
 	// External-teacher 40: a bot-run lesson refuses these with 422, and the
-	// banner must say why in words, not in JSON.
+	// banner must say why in words, not in JSON. The code decides, not the
+	// input type, so a text send is here too.
 	const refused = (body: unknown) => model({ fetch: async (url) => {
 		if (url === "/api/chat") return Response.json(body, { status: 422 });
 		throw new Error(`unexpected fetch: ${url}`);
 	} });
-	for (const input of [{ type: "continue" }, { type: "retry" }, { type: "retry-question", messageId: "m", contentIndex: 0, toolCallId: "c" }] as const) {
+	for (const input of [{ type: "continue" }, { type: "retry" }, { type: "retry-question", messageId: "m", contentIndex: 0, toolCallId: "c" }, { type: "text", text: "hi" }] as const) {
 		it(`shows the plain error text when a bot-run lesson refuses ${input.type}`, async () => {
 			const m = refused({ error: "A bot-run lesson has no model turn to run.", code: "bot_run_lesson" });
 			await m.send(input);
