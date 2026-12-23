@@ -181,11 +181,31 @@ function textOf(content: UserMessage["content"] | AssistantMessage["content"]): 
 	return content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("\n");
 }
 
+/** How many images a stored message holds (upstream lets the learner paste
+ *  them on the lesson page). */
+function imageCount(m: LhMessage): number {
+	return Array.isArray(m.content) ? m.content.filter((b) => b.type === "image").length : 0;
+}
+
+/** On an item the learner sent with images: how many, and where to look.
+ *  `lh` prints text only, so without this an image alone reads as empty
+ *  input. */
+interface ItemImages {
+	images?: number;
+	imagesNote?: string;
+}
+
+function itemImages(chatId: string, m: LhMessage): ItemImages {
+	const images = imageCount(m);
+	if (images === 0) return {};
+	return { images, imagesNote: `The learner sent ${images} image${images === 1 ? "" : "s"} with this. lh cannot show images: open the lesson page, /chat/${chatId}, and look before you reply.` };
+}
+
 /** One piece of learner input as the bot reads it: a typed message, or a
  *  question's answer or skip (the tool result the page saved). */
 type LearnerItem =
-	| { type: "message"; id: string; text: string }
-	| {
+	| ({ type: "message"; id: string; text: string } & ItemImages)
+	| ({
 			type: "answer";
 			id: string;
 			toolCallId: string;
@@ -199,14 +219,14 @@ type LearnerItem =
 			readingThinking?: string;
 			confidence?: number;
 			correct?: boolean;
-	  }
+	  } & ItemImages)
 	| { type: "skip"; id: string; toolCallId: string; kind: QuestionKind };
 
 /** A question tool's result as the bot reads it. The page saved the full
  *  answer on `details` (newAnswerResult); the fields are the ones the
  *  model-facing compact form reads (compactAnswerForModel), with
  *  `thinking ?? note` the same way, and absent ones left absent. */
-function answerItem(m: LhMessage & ToolResultMessage): LearnerItem {
+function answerItem(chatId: string, m: LhMessage & ToolResultMessage): LearnerItem {
 	// Question results come only from the page's answer and dismiss routes,
 	// which both store the answer data whole.
 	const ad = m.details as unknown as QuestionAnswerData;
@@ -225,16 +245,17 @@ function answerItem(m: LhMessage & ToolResultMessage): LearnerItem {
 		readingThinking: ad.readingThinking,
 		confidence: ad.confidence,
 		correct: ad.correct,
+		...itemImages(chatId, m),
 	};
 }
 
 /** The learner input among `messages`, in order: typed messages, and the
  *  results of question calls (answers and skips). Other tool results are
  *  the bot's own (probe_done, plan_init), and markers are scaffolding. */
-function learnerItems(messages: readonly LhMessage[]): LearnerItem[] {
+function learnerItems(chatId: string, messages: readonly LhMessage[]): LearnerItem[] {
 	return messages.flatMap((m): LearnerItem[] => {
-		if (m.role === "user") return [{ type: "message", id: m.id, text: textOf(m.content) }];
-		if (m.role === "toolResult" && isQuestionTool(m.toolName)) return [answerItem(m)];
+		if (m.role === "user") return [{ type: "message", id: m.id, text: textOf(m.content), ...itemImages(chatId, m) }];
+		if (m.role === "toolResult" && isQuestionTool(m.toolName)) return [answerItem(chatId, m)];
 		return [];
 	});
 }
@@ -243,7 +264,7 @@ function learnerItems(messages: readonly LhMessage[]): LearnerItem[] {
  *  when that is later: what the bot has not replied to or read. With no
  *  `afterIndex` it is what answer returns. */
 function unreadByBot(record: ChatRecord, afterIndex = -1): LearnerItem[] {
-	return learnerItems(record.messages.slice(Math.max(record.messages.findLastIndex(isBotMessage), afterIndex) + 1));
+	return learnerItems(record.id, record.messages.slice(Math.max(record.messages.findLastIndex(isBotMessage), afterIndex) + 1));
 }
 
 /** The cursor and the unread learner input that come with it, for a read
@@ -303,17 +324,19 @@ function commitOrFail(record: ChatRecord, built: Built): Response | null {
 }
 
 /** A compact transcript line: enough to resume a lesson, keeping each
- *  question's call id. */
+ *  question's call id and how many images the learner sent. */
 function compactMessage(m: LhMessage): Record<string, unknown> {
+	const images = imageCount(m);
+	const withImages = images > 0 ? { images } : {};
 	switch (m.role) {
 		case "user":
-			return { id: m.id, role: "user", text: textOf(m.content) };
+			return { id: m.id, role: "user", text: textOf(m.content), ...withImages };
 		case "assistant": {
 			const calls = m.content.flatMap((b) => (b.type === "toolCall" ? [{ toolCallId: b.id, tool: b.name, input: b.arguments }] : []));
 			return { id: m.id, role: "assistant", text: textOf(m.content), ...(calls.length ? { calls } : {}) };
 		}
 		case "toolResult":
-			return { id: m.id, role: "toolResult", toolCallId: m.toolCallId, tool: m.toolName, text: textOf(m.content) };
+			return { id: m.id, role: "toolResult", toolCallId: m.toolCallId, tool: m.toolName, text: textOf(m.content), ...withImages };
 		case "custom":
 			return { id: m.id, role: "custom", customType: m.customType };
 	}
@@ -332,7 +355,7 @@ function latestPlan(messages: readonly LhMessage[]): PlanTree | null {
 	return null;
 }
 
-/** The open question as show and answer report it: its call id, tool,
+/** The open question as show, answer and a question turn's reply report it: its call id, tool,
  *  lead-in `text` ("" for none, as a message's `text`), input, and
  *  `options` numbered as the card and `lh submit` number them ([] for a
  *  question without options). */
@@ -346,6 +369,15 @@ function openQuestionOf(messages: readonly LhMessage[]): { toolCallId: string; t
 		input: open.input,
 		options: numberedQuestionOptions(open.tool, open.toolCallId, open.input),
 	};
+}
+
+/** `openQuestion` for a turn's reply when the open question is the one that
+ *  turn asks, so the bot can put it to the learner without a `show`. A
+ *  turn that asks none, or whose question is closed, adds nothing. */
+function questionOpenedBy(turn: AssistantMessage, messages: readonly LhMessage[]): { openQuestion?: ReturnType<typeof openQuestionOf> } {
+	const openQuestion = openQuestionOf(messages);
+	const opened = openQuestion !== null && turn.content.some((b) => b.type === "toolCall" && b.id === openQuestion.toolCallId);
+	return opened ? { openQuestion } : {};
 }
 
 /** Show: the whole lesson, for a bot resuming a lesson, its own or one
@@ -760,8 +792,11 @@ export function botTurn(id: string, body: unknown): Response {
 	// rewrite dropped its node.
 	if (checked.built) {
 		const signature = turnSignature(checked.built.records[0]);
-		if (since.some((m) => isBotMessage(m) && turnSignature(m) === signature)) {
-			return Response.json({ ok: true, repeat: true, items: unreadByBot(record), cursor });
+		// The newest match: a question asked again after a skip matches twice,
+		// and only the later one can be open.
+		const saved = since.findLast((m) => isBotMessage(m) && turnSignature(m) === signature) as AssistantMessage | undefined;
+		if (saved) {
+			return Response.json({ ok: true, repeat: true, items: unreadByBot(record), cursor, ...questionOpenedBy(saved, record.messages) });
 		}
 	}
 
@@ -783,5 +818,6 @@ export function botTurn(id: string, body: unknown): Response {
 
 	const failed = commitOrFail(record, checked.built);
 	if (failed) return failed;
-	return Response.json({ ok: true, cursor: checked.built.records.at(-1)!.id });
+	const { records } = checked.built;
+	return Response.json({ ok: true, cursor: records.at(-1)!.id, ...questionOpenedBy(records[0], [...record.messages, ...records]) });
 }

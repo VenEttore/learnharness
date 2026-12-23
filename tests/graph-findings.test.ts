@@ -269,12 +269,12 @@ describe("the findings route writes what LearnHarness's pipeline writes", () => 
 	});
 });
 
-describe("the guide's example", () => {
+describe("the reference's example", () => {
 	it("merges once its placeholders are filled", async () => {
 		resetToSeed();
-		const guide = fs.readFileSync(path.join(import.meta.dirname, "..", "docs", "external-teacher.md"), "utf-8");
-		const block = /### Add your findings[\s\S]*?```json\n([\s\S]*?)```/.exec(guide)?.[1];
-		assert.ok(block, "the guide has a JSON example under Add your findings");
+		const reference = fs.readFileSync(path.join(import.meta.dirname, "..", "docs", "external-teacher-reference.md"), "utf-8");
+		const block = /### Add your findings[\s\S]*?```json\n([\s\S]*?)```/.exec(reference)?.[1];
+		assert.ok(block, "the reference has a JSON example under Add your findings");
 		const bot = botLessonWith("findings-guide", LESSON);
 		const filled = block
 			.replace('"<the batch\'s messageIds from extract-view, in any order>"', '"t1", "t2"')

@@ -18,12 +18,15 @@ process.env.LH_DATA_DIR = TMP_DATA;
 
 const createRoute = await import("../app/api/external/chats/route.ts");
 const turnRoute = await import("../app/api/external/chats/[id]/turn/route.ts");
+const showRoute = await import("../app/api/external/chats/[id]/route.ts");
 const dismissRoute = await import("../app/api/chats/[id]/dismiss/route.ts");
 const { handleChatRequest } = await import("../src/server/chat-handler.ts");
 const { commitBotRun, newBotAssistantMessage } = await import("../src/server/bot-run.ts");
 const { chatStore } = await import("../src/store/chats.ts");
 const { phaseAt3Lh } = await import("../src/core/phases.ts");
 const { pendingQuestionOf } = await import("../src/core/native-messages.ts");
+const { questionCardOf } = await import("../src/core/question-card.ts");
+const { extractViewOf } = await import("../src/server/graph-reads.ts");
 const { parseAskInput, parseExplainInput, parseQuizInput } = await import("../src/core/tool-parts.ts");
 const { dismissedAnswer } = await import("../src/core/question-core.ts");
 const { probeDoneSuccessResult } = await import("../src/core/teaching-tool-results.ts");
@@ -52,6 +55,9 @@ async function lesson(): Promise<{ id: string; cursor: string }> {
 	const { body } = await json(await createRoute.POST(postJson("http://test/api/external/chats", { title: "Probe", key: `q-${++keys}`, prompt: "Teach me Bayes" })));
 	return { id: body.id, cursor: body.cursor };
 }
+
+/** The open question as `lh show` reports it. */
+const shownQuestion = async (id: string) => (await json(await showRoute.GET(new Request(`http://test/api/external/chats/${id}`), ctx(id)))).body.openQuestion;
 
 const messages = (id: string) => chatStore.getChat(id)!.messages;
 
@@ -140,6 +146,21 @@ describe("question turns the page can show", () => {
 		assert.equal(pendingQuestionOf(saved)!.tool, "probe");
 	});
 
+	it("a lead-in of several paragraphs is saved, carded and read for the graph as the same text in a say is (ticket 41)", async () => {
+		const text = "**Right**: each update multiplies the odds.\n\n    odds = prior * ratio\n\nSo with $k$ updates:\n\n$$o_k = o_0 \\prod_i r_i$$\n\n- `r > 1` raises them\n- `r < 1` lowers them\n";
+		/** The lesson's one teacher passage in the extraction view, without its message id. */
+		const passage = (id: string) => extractViewOf(chatStore.getChat(id)!).batches[0]!.view.replace(messages(id)[1]!.id, "ID");
+		const said = await lesson();
+		assert.equal((await turn(said.id, { kind: "say", after: said.cursor, text })).status, 200);
+		assert.ok(passage(said.id).includes(text.trim()), passage(said.id));
+		for (const [kind, payload] of [["ask", ASK], ["probe", PROBE], ["recall", RECALL]] as const) {
+			const asked = await lesson();
+			assert.equal((await turn(asked.id, { kind, after: asked.cursor, text, ...payload })).status, 200);
+			assert.equal(passage(asked.id), passage(said.id), kind);
+			assert.equal(questionCardOf(messages(asked.id)).question!.leadIn, questionCardOf(messages(said.id)).teaching, kind);
+		}
+	});
+
 	it("allows ask after the probe; probe and recall are refused there with the kinds allowed", async () => {
 		const { id } = await lesson();
 		concludeProbe(id);
@@ -156,6 +177,52 @@ describe("question turns the page can show", () => {
 		const asked = await turn(id, { kind: "ask", after: cursor, ...ASK });
 		assert.equal(asked.status, 200);
 		assert.equal(pendingQuestionOf(messages(id))!.tool, "ask_user_question");
+	});
+});
+
+describe("the reply to a question turn carries the open question (ticket 41)", () => {
+	for (const [kind, tool, payload, options] of [
+		["ask", "ask_user_question", ASK, ["Intuition", "Exam prep"]],
+		["recall", "recall", RECALL, []],
+	] as const) {
+		it(`${kind}: its options, input and call id, as show returns them`, async () => {
+			const { id, cursor } = await lesson();
+			const { body } = await turn(id, { kind, after: cursor, text: "First.", ...payload });
+			assert.equal(body.openQuestion.tool, tool);
+			assert.equal(body.openQuestion.text, "First.");
+			assert.deepEqual(body.openQuestion.input, payload);
+			assert.deepEqual(body.openQuestion.options.map((o: Json) => [o.number, o.label]), options.map((label, i) => [i + 1, label]));
+			assert.deepEqual(body.openQuestion, await shownQuestion(id));
+		});
+	}
+
+	it("probe: input keeps the authored order and the correct answer; options are the learner's order", async () => {
+		const { id, cursor } = await lesson();
+		const { body } = await turn(id, { kind: "probe", after: cursor, ...PROBE });
+		assert.deepEqual(body.openQuestion.input, PROBE);
+		assert.deepEqual(body.openQuestion.options.map((o: Json) => o.number), [1, 2]);
+		assert.deepEqual(body.openQuestion.options.map((o: Json) => o.label).toSorted(), ["P(A)", "P(B)"]);
+		assert.deepEqual(body.openQuestion, await shownQuestion(id));
+	});
+
+	it("a turn that opens no question carries none, and neither does its repeat while a later question is open", async () => {
+		const { id, cursor } = await lesson();
+		const said = await turn(id, { kind: "say", after: cursor, text: "Hello." });
+		assert.deepEqual(said.body, { ok: true, cursor: said.body.cursor });
+		const asked = await turn(id, { kind: "ask", after: said.body.cursor, ...ASK });
+		const again = await turn(id, { kind: "say", after: cursor, text: "Hello." });
+		assert.deepEqual(again.body, { ok: true, repeat: true, items: [], cursor: asked.body.cursor });
+	});
+
+	it("the same question asked again after a skip: a repeat of it carries the one now open", async () => {
+		const { id, cursor } = await lesson();
+		const first = await turn(id, { kind: "ask", after: cursor, ...ASK });
+		await learnerSkips(id, first.body.openQuestion.toolCallId, "ask", ASK.question);
+		const second = await turn(id, { kind: "ask", after: messages(id).at(-1)!.id, ...ASK });
+		assert.notEqual(second.body.openQuestion.toolCallId, first.body.openQuestion.toolCallId);
+		const again = await turn(id, { kind: "ask", after: cursor, ...ASK });
+		assert.equal(again.body.repeat, true);
+		assert.deepEqual(again.body.openQuestion, second.body.openQuestion);
 	});
 });
 
@@ -314,12 +381,13 @@ describe("repeats", () => {
 		const { id, cursor } = await lesson();
 		const first = await turn(id, { kind: "ask", after: cursor, text: "Quick check.", ...ASK });
 		const again = await turn(id, { kind: "ask", after: cursor, text: "Quick check.", ...ASK });
-		assert.deepEqual(again.body, { ok: true, repeat: true, items: [], cursor: first.body.cursor });
+		assert.deepEqual(again.body, { ok: true, repeat: true, items: [], cursor: first.body.cursor, openQuestion: first.body.openQuestion });
 		await learnerAnswers(id, pendingQuestionOf(messages(id))!.toolCallId);
 		const count = messages(id).length;
 		const afterAnswer = await turn(id, { kind: "ask", after: cursor, text: "Quick check.", ...ASK });
 		assert.equal(afterAnswer.status, 200);
 		assert.equal(afterAnswer.body.repeat, true);
+		assert.equal("openQuestion" in afterAnswer.body, false, "the question is closed");
 		assert.equal(messages(id).length, count);
 	});
 

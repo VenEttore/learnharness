@@ -169,6 +169,47 @@ describe("answer items", () => {
 		);
 	});
 
+	it("an image from the lesson page is announced: a message with only an image, and one on an answer (ticket 41)", async () => {
+		const { id } = await lesson();
+		const image = { type: "image", mimeType: "image/png", data: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==" };
+		const send = async (input: Json) => {
+			const res = await handleChatRequest(postJson("http://test/api/chat", { chatId: id, input }), () => {
+				throw new Error("a bot-run lesson asked for a model agent");
+			});
+			assert.equal(res.status, 200, await res.clone().text());
+			await res.text();
+		};
+		await send({ type: "text", text: "", images: [image] });
+		const sent = await answer(id);
+		const [item] = sent.body.items.slice(-1);
+		assert.equal(item.type, "message");
+		assert.equal(item.text, "");
+		assert.equal(item.images, 1);
+		assert.match(item.imagesNote, /1 image/);
+		assert.ok(item.imagesNote.includes(`/chat/${id}`), item.imagesNote);
+		assert.equal(JSON.stringify(sent.body).includes(image.data), false, "the image itself stays out of the reply");
+		assert.equal((await show(id)).body.messages.at(-1).images, 1, "a bot that resumes sees that the line held an image");
+
+		await asks(id, sent.body.cursor, "recall", RECALL);
+		const open = pendingQuestionOf(messages(id))!;
+		const occurrence = { messageId: open.messageId, contentIndex: open.contentIndex, toolCallId: open.toolCallId, toolName: open.tool };
+		await send({
+			type: "answer",
+			toolCallId: open.toolCallId,
+			occurrence,
+			answer: { kind: "explain", questionText: RECALL.question, dontKnow: false, answers: [], text: "See my notes", images: { answer: [image, image] }, answeredAt },
+		});
+		const [answered] = (await answer(id)).body.items;
+		assert.equal(answered.text, "See my notes");
+		assert.equal(answered.images, 2);
+		assert.match(answered.imagesNote, /2 images/);
+
+		// Text alone stays as it was.
+		await learnerTypes(id, "and this is just text");
+		const plain = (await answer(id)).body.items.at(-1);
+		assert.deepEqual(Object.keys(plain).toSorted(), ["id", "text", "type"]);
+	});
+
 	it("a skip comes back as a skip", async () => {
 		const { id, cursor } = await lesson();
 		await asks(id, cursor, "probe", PROBE);
