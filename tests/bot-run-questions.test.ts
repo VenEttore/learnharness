@@ -389,6 +389,12 @@ describe("repeats", () => {
 		assert.equal(afterAnswer.body.repeat, true);
 		assert.equal("openQuestion" in afterAnswer.body, false, "the question is closed");
 		assert.equal(messages(id).length, count);
+		// The next question is open now, and the old one's rerun must not carry it.
+		const next = await turn(id, { kind: "probe", after: afterAnswer.body.cursor, ...PROBE });
+		assert.equal(next.body.openQuestion.tool, "probe");
+		const late = await turn(id, { kind: "ask", after: cursor, text: "Quick check.", ...ASK });
+		assert.equal(late.body.repeat, true);
+		assert.equal("openQuestion" in late.body, false, "the open question is another turn's");
 	});
 
 	it("a rerun whose JSON lists the same keys in another order is a repeat, after the learner answered", async () => {

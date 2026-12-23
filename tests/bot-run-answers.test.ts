@@ -203,6 +203,7 @@ describe("answer items", () => {
 		assert.equal(answered.text, "See my notes");
 		assert.equal(answered.images, 2);
 		assert.match(answered.imagesNote, /2 images/);
+		assert.equal((await show(id)).body.messages.at(-1).images, 2, "and that the answer held images");
 
 		// Text alone stays as it was.
 		await learnerTypes(id, "and this is just text");

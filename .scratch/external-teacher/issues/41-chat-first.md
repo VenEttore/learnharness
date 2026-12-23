@@ -100,3 +100,33 @@ The integration tip 13c22d04 is merged. No product code changed.
 - `seat-check.sh`: 317 tests, 317 pass, exit 0, 2 min. No baseline failure is in its files.
 - Reference section 4: the sentence about `confidence` is right before and after ticket 40.
 - Seat A's finding from 8c7d0798 is ticket 46. It was reproduced here.
+
+### 2026-12-23, sub-orchestrator: interrogate round 1 on 01df409e
+
+Seats A and C reviewed 8c7d0798 on linuxdev. Seats B and D reviewed 01df409e on ATHENA. Between the two commits no product code changed: the changes are the smoke script, two tests, one sentence in the reference, and notes.
+
+| Seat | Angle | Model | Findings |
+|---|---|---|---|
+| A | callers of the changed API | its primary, on linuxdev | 1, older than this ticket |
+| B | test oracle | its fallback, Cursor DeepSeek V4.1 Flash 1017 (OpenCode Go is unavailable until 2026-12-25) | 2 |
+| C | guide examples | its primary, on linuxdev | 0 |
+| D | data and state edges | its primary, SWE-2.1 | 0 |
+
+Seats not run: B (fallback).
+
+Act On: none.
+
+Below the bar (the product code is right, but no test went red when it was broken). Both were repeated in seat B's copy, and both have a test now, so they need no follow-up:
+
+- Edge: `lh show` gives `images` on an answer's line, and no test read it. `tests/bot-run-answers.test.ts` reads it now. It fails when the field is removed. (mechanism: test-gap-show-answer-images)
+- Edge: a repeat of a closed question while a different question is open must not carry that other question. No test had this state. `tests/bot-run-questions.test.ts` has it now. It fails when `questionOpenedBy` accepts any question of the turn. (mechanism: test-gap-repeat-other-open)
+
+Text fixes: none. Cut: none. Needs hardware: none. Dropped: none.
+
+Deferred: ticket 46 (seat A), a retried `lh submit` after a page answer with images. Seat D found it again, and the merge base has it too.
+
+Counts: real-use 0, edge 3 (2 below the bar, 1 deferred), doc 0, self-inflicted 0, cuts 0.
+
+Seat D followed the recovery rows for `bad_after`, `no_open_question` and `unread_input` word for word, and they work. These include fix 13 of code-review pass 3, which had no review before.
+
+Clean up: the worktrees, branches and links of B and D are removed, and their threads are archived. No process or lock was left. Other programs wrote to the shared Temp folder during the round. No repro was kept.
