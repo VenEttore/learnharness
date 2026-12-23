@@ -16,6 +16,7 @@ This is the only box check for tickets 36, 37, 40 and 41. The box runs ticket 35
 - [ ] Option numbers in chat match what `lh submit` saves.
 - [ ] No LearnHarness model call in the server log.
 - [ ] The close adds facts and ends with nothing unread.
+- [ ] The lesson page and the card open in a real browser and look right (ticket 37 rebuilt them on upstream's new page code and had no browser).
 - [ ] The owner says whether the lesson felt better or worse than the Japanese lesson, and what was slow.
 
 The parent writes the exact box commands when 40 and 41 are merged.

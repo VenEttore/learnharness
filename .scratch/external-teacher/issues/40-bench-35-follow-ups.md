@@ -1,6 +1,6 @@
 # 40: Follow-ups from ticket 35's bench
 
-Status: open
+Status: claimed
 Blocked by: 37
 Risk: pre-release
 Gate: none
@@ -14,6 +14,6 @@ From Ven's bench of ticket 35 (2026-11-26, via the Watcher). Blocked by 37 so th
 
 ## Check
 
-Repo check (typecheck, lint, full tests; baseline one failure, the Pi loader test) and the smoke PASS.
+The command in docs/agents/check.md, compared with check-baseline.txt, and the smoke PASS.
 
 ## Comments

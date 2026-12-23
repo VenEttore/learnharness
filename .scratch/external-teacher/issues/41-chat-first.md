@@ -1,6 +1,6 @@
 # 41: Make the bot's chat the main path
 
-Status: open
+Status: claimed
 Blocked by: 37
 Risk: pre-release
 Gate: none (ticket 42 benches it)
@@ -18,6 +18,7 @@ Matt uses a Grok Bot's own chat as the interface to LearnHarness (2026-12-22, it
 - [ ] Move the rest, with no fact lost, to docs/external-teacher-reference.md: the refusal tables, the Takeover path, recovery, shell quoting, the tool-name map, graph commands and findings format. The chat script links to the section it needs. `lh`'s unreachable reply still names docs/external-teacher.md.
 - [ ] Close order (from ticket 40): the learner line, sent after `remaining` is 0, is new teacher text, so `remaining` becomes 1. Fix the order or the instruction so that a close ends with nothing unread and no invented facts. Check it against the real route.
 - [ ] Wording (from ticket 40): `lh graph find` matches carry `propositionId`, not `id`. `probe-done` returns a cursor of the form `steer_probe_<id>`, not a message id.
+- [ ] From ticket 37: when the learner sends only an image from the lesson page, the bot receives empty text. Make the item say that an image was sent and that the bot must look at the page, or refuse the image in a bot-run lesson with a clear message. Choose the smaller change.
 - [ ] Update the README's fork section to say that chat is the main path.
 - [ ] Smoke: one scripted lesson that uses only the two-command loop, from probe to close, and never calls `lh show`.
 
