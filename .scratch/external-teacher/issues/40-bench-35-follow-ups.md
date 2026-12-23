@@ -64,3 +64,13 @@ Seats: Standards and Spec, both acpRegistry_devin swe-2-1-medium. Standards: 4 f
 - The field list and the test's field list are typed over every key, so a new answer field fails the typecheck until both name it.
 - Limit: a static render does not open the "Why" and "Answer" rows. `explanation` and `committed` are covered by the list, not by the test.
 - The comments that the fixes added were read again against the code.
+
+### 2026-12-23, child: code-review round 1 pass 3 on a7f70136: passed
+
+Seats: Standards and Spec, both acpRegistry_devin swe-2-1-medium. Standards: 0 hard, 2 nits, 3 judgement calls. Spec: 0 findings.
+
+- Corrected: the comment on `assertAnswerShape` said "a field the page could not read back". The check is the declared shape. (mechanism: comment-wording)
+- Corrected: the comment in answer-authored-text.ts named the wrong file for the refusal. (mechanism: comment-wording)
+- For ticket 41 or later, not edited here: `answerItem` (src/server/bot-run.ts:212) throws on a stored `answers: [null]`. No path could store that record: `compactAnswerForModel` throws on it before the save, and the parser now refuses it.
+- Declined: refusing an empty answer object. Absent fields are accepted (settled), and the card renders for `{}` (checked with a static render).
+- Declined: sharing the fixtures of the two test files. Test files here are self-contained.
