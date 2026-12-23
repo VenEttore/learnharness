@@ -32,6 +32,9 @@ const chatRoute = await import("../app/api/chat/route.ts");
 const dismissRoute = await import("../app/api/chats/[id]/dismiss/route.ts");
 const { chatStore } = await import("../src/store/chats.ts");
 const { questionCardOf } = await import("../src/core/question-card.ts");
+const { pendingQuestionOf } = await import("../src/core/native-messages.ts");
+const { questionDataOf } = await import("../src/core/answer-submit.ts");
+const { buildAnswer } = await import("../src/core/question-core.ts");
 
 const LH = path.join(import.meta.dirname, "..", "scripts", "lh.mjs");
 
@@ -263,6 +266,62 @@ describe("lh submit", () => {
 		const afterReply = await lh(["submit", id, "--after", replied.json.cursor], payload);
 		assert.equal(afterReply.json.code, "no_open_question", "once the bot replied, the question is behind it");
 		assert.equal(storedAnswers(id).length, 1);
+	});
+
+	const IMAGE = { type: "image", mimeType: "image/png", data: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==" };
+
+	/** The learner answers the open question on the page: the dock's record
+	 *  for `req`, with the images it adds. */
+	async function pageAnswers(id: string, req: Json, images: Json): Promise<void> {
+		const open = pendingQuestionOf(chatStore.getChat(id)!.messages)!;
+		const answer = { ...buildAnswer(questionDataOf(open.tool, open.toolCallId, open.input as never), { dontKnow: false, ...req }, open.tool), images };
+		const occurrence = { messageId: open.messageId, contentIndex: open.contentIndex, toolCallId: open.toolCallId, toolName: open.tool };
+		const res = await fetch(`${url}/api/chat`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ chatId: id, input: { type: "answer", toolCallId: open.toolCallId, occurrence, answer } }) });
+		assert.equal(res.status, 200, await res.text());
+	}
+
+	for (const { channels, kind } of [
+		{ channels: ["answer"], kind: "recall" },
+		{ channels: ["thinking"], kind: "probe" },
+		{ channels: ["readingThinking"], kind: "probe" },
+		{ channels: ["answer", "thinking", "readingThinking"], kind: "probe" },
+	]) it(`an answer the page saved with images (${channels.join(", ")}): the same answer is a repeat, another is refused with the saved one (ticket 46)`, async () => {
+		const recall = kind === "recall";
+		const { id, cursor } = await asked(kind, recall ? RECALL : PROBE);
+		// The learner's words can hold a newline and the label's own text.
+		const text = "Two lines\nAnswer images:";
+		const picked = questionCardOf(chatStore.getChat(id)!.messages).question!.options[1]?.label;
+		const value = PROBE.options.find((o) => o.label === picked)?.value;
+		await pageAnswers(
+			id,
+			recall ? { text } : { values: [value], confidence: 30, thinking: text, ...(channels.includes("readingThinking") ? { readingThinking: "from the page" } : {}) },
+			Object.fromEntries(channels.map((c) => [c, [IMAGE]])),
+		);
+		const posts = chatPosts();
+		const again = await lh(["submit", id, "--after", cursor], JSON.stringify(recall ? { text } : { picks: [2], confidence: 30, thinking: text }));
+		assert.equal(again.code, 0, JSON.stringify(again.json));
+		assert.equal(again.json.repeat, true);
+		assert.equal(again.json.items.at(-1).images, channels.length, "the reply still says that images exist");
+		for (const body of [recall ? { text: "Another answer" } : { picks: [3], confidence: 30, thinking: text }, { skip: true }]) {
+			const other = await lh(["submit", id, "--after", cursor], JSON.stringify(body));
+			assert.equal(other.code, 1, JSON.stringify(other.json));
+			assert.equal(other.json.code, "answered");
+			if (recall) assert.equal(other.json.saved.text, text);
+			else {
+				assert.deepEqual(other.json.saved.answers.map((a: Json) => a.index), [2]);
+				assert.equal(other.json.saved.thinking, text);
+			}
+		}
+		assert.equal(chatPosts(), posts, "nothing is sent again");
+		assert.equal(storedAnswers(id).length, 1);
+	});
+
+	it("an answer after a skip is refused, and saved shows the skip (ticket 46)", async () => {
+		const { id, cursor } = await asked("recall", RECALL);
+		assert.equal((await lh(["submit", id, "--after", cursor], '{"skip":true}')).code, 0);
+		const other = await lh(["submit", id, "--after", cursor], '{"text":"mine"}');
+		assert.equal(other.json.code, "answered");
+		assert.deepEqual(other.json.saved, { kind: "explain", dismissed: true });
 	});
 
 	it("a stale --after from before the next question is refused, and the open question still takes its answer", async () => {
