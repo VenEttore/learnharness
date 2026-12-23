@@ -1,6 +1,6 @@
 # 37: Merge upstream v0.9.3 in one step
 
-Status: claimed
+Status: resolved
 Blocked by: 36
 Risk: pre-release
 Gate: none (ticket 42 benches it)
@@ -147,3 +147,30 @@ Fixes:
 Both tests are in `tests/render-bot-run-gates.test.tsx`. Each has a control with an ordinary lesson. With each gate removed in turn, only its test fails.
 
 Seat D's probes are in `.scratch/external-teacher/37/probes/`. Their root path was changed after the run, and they were not run again. They read a server port and data folders from `.seat-tmp` in the checkout. All seat worktrees and branches are gone, and the seat threads are archived. `seat-audit check` still lists the two code-review worktrees and the clean v0.9.3 worktree, which this thread removed, and build output from this thread's own runs.
+
+### Shipped 2026-12-23
+
+Completed:
+
+- One merge of upstream v0.9.3 (80f0d287). The entries above give each conflict, each model-call path, each saved-format change and the npm audit list.
+- LearnHarness makes no model call for a bot-run lesson. Three guards moved or are new: `startExtraction`, `recoverStaleJobs` and `listJobs`. Each has a test that fails without it.
+- The two bot-run gates in the chat view that had no test now have one.
+- D1, D2, D4 and D5 are kept. The Next.js `agentUpgrade` setting is unchanged.
+
+Deferred:
+
+- Ticket 40: the page for a damaged record, and the error banner.
+- Ticket 41: the guide rewrite and the `lh` reply changes. Also for 41: when the learner sends only an image from the lesson page, the bot receives empty text.
+- Ticket 42, the bench on the box:
+  - Make a backup of the data folder before the update. 0.5.0 cannot read a lesson that 0.9.3 saved.
+  - Look at the card and the lesson page in a real browser and on a phone. This host has no browser, so the text measurement on the card ran only with fake sizes.
+  - `npm run typecheck` needs a 4 GB Node.js heap here. `npm run build` was not run. It can need a larger heap on a small box.
+- The npm audit findings are listed and not fixed.
+- No follow-up ticket is necessary. Numbers 43 to 45 are not used.
+
+Verified on 8b7afedf (linuxdev, Node.js 22.23.4, one run each). Only this ticket file changed after that commit.
+
+- `npm run typecheck` (4 GB heap) and `npm run lint`: exit 0.
+- Full suite, `--test-concurrency=2`: 7260 tests, 7231 pass, 25 fail, 4 skipped. The failures are the same as on a clean v0.9.3 checkout (`check-baseline.txt`). The merge adds none. Most of them need a SQLite function that Node.js 22.23.4 does not have. Bot-run lessons do not use it.
+- `phase-c-smoke.sh 3127`: PASS, 125 ok, 0 failures. It ran on `next dev` with a throwaway data folder and no sign-in.
+- Not tested: a real Grok Bot, a real browser, Windows, and a production build.
