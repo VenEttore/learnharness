@@ -3,7 +3,8 @@
 # on a real `next dev` with a throwaway data folder. It checks the page with
 # the working tree, then with chat.tsx from BASE (the control), and then
 # restores chat.tsx. It also sends the bad answer to a second, open question.
-# Run it from a clean checkout. Usage: bash .../40/bad-answer-page.sh PORT BASE
+# Run it from a clean checkout. Delete .next/dev after it: a smoke run on the
+# cache it left aborted in Turbopack once. Usage: bash .../40/bad-answer-page.sh PORT BASE
 set -u
 cd "$(dirname "$0")/../../.." || exit 1
 PORT="$1"; BASE="$2"; URL="http://127.0.0.1:$PORT"; FAILS=0
