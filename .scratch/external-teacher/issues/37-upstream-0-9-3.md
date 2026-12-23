@@ -127,3 +127,23 @@ Seats: Standards and Spec, both SWE-2.1 (thought level high). Change size: too l
 - Spec: 0 findings.
 
 Full suite at c28cd013: 7256 tests, 7227 pass, 25 fail, 4 skipped. Clean v0.9.3 on this host: 6933 tests, 6904 pass, 25 fail, 4 skipped. The two lists of failures are the same (`check-baseline.txt`). One run each. With each of the three new or moved guards removed in turn, its test fails.
+
+### 2026-12-23, sub-orchestrator: interrogate round 1 on 8e7bb9e1
+
+Act On: empty. The loop ends here. Counts: real-use 0, edge 2, doc 0, self-inflicted 0. Cuts 0. Dropped 0.
+
+Seats not run: B. Its primary (opencode-go DeepSeek V4.1 Flash) is unavailable until 2026-12-25. Seat B ran on its fallback, Cursor DeepSeek V4.1 Flash.
+
+- A, callers and routes (Cursor Grok 4.7): 0 findings.
+- B, test oracle (fallback): 2 findings, both below the bar. The code is correct, but no test guarded it.
+- C, guards against a model call (Claude Haiku 5.5): 0 findings. 170 bot-run cases started no engine. 31 control cases reached the engine. Its control for plugin job recovery was inconclusive. `bot-run-jobs` covers the bot-run side of that path.
+- D, full lessons and older saved data (SWE-2.1): 0 findings. It ran a full lesson and the refusals through `lh`. It continued lessons that 0.5.0 and 0.6.1 had saved. It then opened the same data in 0.5.0 and 0.6.1. The results agree with the format table above.
+
+Fixes:
+
+- Fixed: a test now fails when a bot-run lesson needs an available model before it sends text (mechanism: untested-page-gate-model).
+- Fixed: a test now fails when the toolbar on selected text offers a side question in a bot-run lesson (mechanism: untested-page-gate-side-action).
+
+Both tests are in `tests/render-bot-run-gates.test.tsx`. Each has a control with an ordinary lesson. With each gate removed in turn, only its test fails.
+
+Seat D's probes are in `.scratch/external-teacher/37/probes/`. Their root path was changed after the run, and they were not run again. They read a server port and data folders from `.seat-tmp` in the checkout. All seat worktrees and branches are gone, and the seat threads are archived. `seat-audit check` still lists the two code-review worktrees and the clean v0.9.3 worktree, which this thread removed, and build output from this thread's own runs.
