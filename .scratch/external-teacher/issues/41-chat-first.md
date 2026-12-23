@@ -48,3 +48,31 @@ Standards (SWE-2.1): 5 findings, 3 hard. Spec (SWE-2.1): 0 findings. Its compari
 
 - Fixed: the guide made general statements that hold only for some commands. They were: every reply has a cursor, every answer has `correct` and `thinking`, `unread_input` is only typed text, LearnHarness shuffles all options. A read of the full guide against the reference found two more, and they are fixed too: a refusal saves nothing (a graph write can fail in part), and a repeat reply always has the open question. (mechanism: guide-general-statement)
 - Fixed: the guide's section 5 gave port 3000 with no note for another port. (mechanism: guide-fixed-port)
+
+### 2026-12-23, sub-orchestrator: code-review round 1 pass 2 on c13b9904: failed
+
+Standards (SWE-2.1): 4 findings, all hard. Spec (SWE-2.1): 0 findings.
+
+- Fixed: the guide and the reference said that `correctAnswer` and `correct` are in every question and every answer, and gave one recovery for `bad_after` and `no_open_question`. Each statement now names the kinds or the code that it holds for. (mechanism: guide-general-statement)
+
+### Diagnosis 2026-12-23: guide statements that hold only for some kinds
+
+(mechanism: guide-general-statement)
+
+Shared premise: a sentence written for the main case, a `quiz` with a pick, is true for each kind. The pass 1 fix corrected the sentences that the reviewer named and compared the rest with the reference. The reference had the same error, because part of it came from the old guide with no change. So the comparison could not find it.
+
+Test: `.scratch/external-teacher/41/kind-matrix.sh` runs each turn kind and each answer form on a live server and prints the fields of the reply. It is the source, not the reference. Results (1 run, all values are fixed by code):
+
+| what | true for | not true for |
+|---|---|---|
+| reply has `openQuestion` | `ask`, `probe`, `recall`, `quiz`, `explain` | `say`, `probe-done`, `plan` |
+| `openQuestion.input` has `correctAnswer` | `probe`, `recall`, `quiz`, `explain` | `ask` (a turn with it is `invalid`) |
+| `options` is `[]` | `recall`, `explain`, `ask` without options | `probe`, `quiz`, `ask` with options |
+| options are shuffled | `probe`, `quiz` | `ask` |
+| answer item has `correct` | `probe`, `quiz` ("I don't know" gives `false`) | `ask`, `recall`, `explain`, a skip |
+| answer item has `confidence` | `probe`, `quiz` with a pick | all other answers |
+| answer item has `thinking` | an answer where the learner gave it | all other answers |
+| the newest cursor cures the refusal | `bad_after` | `no_open_question` after a later turn |
+| reply has `cursor` | replies from LearnHarness about this lesson | replies that `lh` makes, `not_found` |
+
+Then each sentence with "every", "always", "never", "all", "any", "only", "nothing" or "no", and each sentence about a reply field, was compared with this table: all of the guide, and sections 2 to 5 of the reference. This found one more: the reference told the bot to set `C` after each reply. The new sentences of this fix were compared with the table too.

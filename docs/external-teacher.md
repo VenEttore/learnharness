@@ -43,7 +43,7 @@ To resume a lesson, run `lh show "$L"`. It returns the phase, the plan, the open
 1. **Ask.** Run one question command. Its `text` field carries everything you want to say before the question: the result of the last answer, then the next piece of teaching. Use Markdown, `$...$` math, and as many paragraphs as you need.
 2. **Send one chat message**, built from the reply:
    - your `text`, then the question.
-   - the options from `openQuestion.options`, as `number. label`, in that order. LearnHarness shuffles them for `probe` and `quiz`, so your own order is wrong. Show no `value` and nothing from `openQuestion.input`, which holds the correct answer for you to grade with.
+   - the options from `openQuestion.options`, as `number. label`, in that order. LearnHarness shuffles them for `probe` and `quiz`, so your own order is wrong. Show no `value`, and never copy from `openQuestion.input`: it is your own command back, with the `explanation` and `correctAnswer` in it.
    - the widget that collects the answer, in this same message. Only your main chat agent can raise a widget.
 3. **Wait** for the learner.
 4. **Save** the answer with `lh submit`. Do it silently, with no "got it, saving".
@@ -88,7 +88,7 @@ Keep the heredoc's quotes (`<<'EOF'`), so that the shell leaves `$` alone. In JS
 - **A typed reply to a question with options** is a pick when it names or clearly means one of them. Save that number, with their words in `thinking`. If the confidence is missing, ask only for that.
 - **"I don't know"** is an extra widget choice on `probe` and `quiz`. Save it as `{"dontKnow":true}`, with no confidence. The reply says `"correct":false`: teach the step as you would after a wrong answer. If your widget cannot skip its confidence step, ask the confidence in a second widget, only after a real pick.
 - **Reasoning** is optional on every question with options. It goes in `thinking`.
-- **Typed answers** (`recall`, `explain`, an `ask` without options: `options` is `[]`) go in `text`, in the learner's words, "I don't know" included. LearnHarness does not grade them: compare them with your `correctAnswer`.
+- **Typed answers** (`recall`, `explain`, an `ask` without options: `options` is `[]`) go in `text`, in the learner's words, "I don't know" included. LearnHarness does not grade them. Grade a `recall` or `explain` yourself against your `correctAnswer`. An `ask` has no correct answer.
 - **`ask`** takes no confidence: `{"picks":[1]}`. An answer that is none of the options goes in `other`: `{"other":"..."}`.
 - **A skip** is `{"skip":true}`.
 - **A question back** from the learner while yours is open: answer it in chat without a hint, and wait for the answer to yours. Then put what you taught into your next question's `text`, after the result: the lesson keeps only what you send with `lh`.
@@ -185,7 +185,8 @@ A refusal adds nothing to the lesson. Its `code` says why:
 | `open_question` | Get the open question's answer or skip first. |
 | `invalid` | Fix what `problems` says. |
 | `wrong_phase` | Use a kind from `allowed`. |
-| `bad_after`, `no_open_question` | Use the cursor of your latest reply. |
-| `unreachable` (exit 3) | Run `lh show no-such-lesson`. If it prints `not_found`, LearnHarness is up but slow, because the first use of a command compiles it: run your command again. If not, start it (section 1). |
+| `bad_after` | Read `items` when the reply has them, then run the command again with the reply's `cursor`. |
+| `no_open_question` | No question is open for `lh submit` to answer. Run `lh answer "$L"`: its `openQuestion` is the open one, or `null`. If it is `null`, the answer is saved already, or you must ask again. |
+| `unreachable` (exit 3) | Run `lh show no-such-lesson`. If it prints `not_found`, LearnHarness is up but slow, because the first use of a command compiles it. If not, start it (section 1). Then run your command again, unchanged, because the first one may have been saved. |
 
 If a reply never came, run the same command again with the same `--after` and the same text. If the first one was saved, the reply says `"repeat":true` and nothing is saved again. For a question that is still open, the reply has `openQuestion`. For any other code, see [Refusals](external-teacher-reference.md#5-refusals-and-recovery).
