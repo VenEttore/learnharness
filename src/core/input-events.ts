@@ -184,8 +184,8 @@ export function dismissAppends(record: { messages: LhMessage[] }, input: Dismiss
 /** A malformed input event (the honest 400 — the orphan-trap discipline). */
 export class ChatInputError extends Error {}
 
-/** Fork (external-teacher 40): the record is stored as sent, so a field the
- *  page could not read back is refused here. */
+/** Fork (external-teacher 40): a field the page could not read back is
+ *  refused here, before it is stored. */
 function assertAnswerShape(answer: object): void {
 	const problem = answerShapeProblem(answer);
 	if (problem) throw new ChatInputError(problem);

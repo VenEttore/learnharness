@@ -39,3 +39,28 @@ Seats: Standards and Spec, both acpRegistry_devin swe-2-1-medium. Standards: 4 f
 - Corrected: the comment on `readableAnswer` said "absent" where the code gives undefined, and did not say that a record without `answers` is copied. (mechanism: comment-wording)
 - For ticket 41, not edited here: docs/external-teacher.md:291 says that the server stores any `confidence` as sent (`null`, `150`, `"high"`). `"high"` is now 400. `null` and `150` are still stored.
 - Declined: a check of the `questionType` words. The page reads any other string as a check question (`normalizeQuizType`).
+
+### 2026-12-23, child: code-review round 1 pass 2 on e51a9d74: failed
+
+Seats: Standards and Spec, both acpRegistry_devin swe-2-1-medium. Standards: 4 findings (2 hard, 1 nit, 1 on the record). Spec: 2 findings (1 partial, 1 wrong).
+
+- Fixed: a stored record with a malformed `images` field still broke the page, because `readableAnswer` did not look at `images`. The field list now names it. (mechanism: unlisted-answer-field)
+- Fixed: a list passed as `optionOrder`. (mechanism: shallow-field-check)
+- Corrected: the refusal text for picks and for `optionOrder` now says what the check accepts. (mechanism: refusal-text-wording)
+- Corrected: "stored as sent" now excepts the question's own text, which `withAuthoredText` restores. (mechanism: comment-wording)
+- Declined: checks for the range of an index and for the letters in `optionOrder`. The check is about shape. No reader fails on such a value: a row or letter that matches nothing is not marked.
+- Declined: leaving out an empty image list from a skip. The page never sends one, no reader shows it, and it would add lines to an upstream file.
+- Checks at this fix: typecheck and lint pass; 554/554 in the answer, bot-run, lesson-page, session-core, side-chat, chat-flow, lh and plugin-submission test files. The full suite runs again before the ship.
+
+### Diagnosis 2026-12-23
+
+(mechanism: unlisted-answer-field) (mechanism: shallow-field-check) (mechanism: comment-wording)
+
+- Symptom: two passes each found one more answer field that the refusal or the page guard did not cover, or covered too loosely.
+- Shared premise: "the fields worth checking are the ones I saw a reader fail on, and `images` is safe because it has its own validator". That validator runs only when a request arrives. A stored record never meets it.
+- Class, from the readers' own source: the fields of `QuestionAnswerData` (21). The answered card, the skipped card, the thinking rows and the side-chat document are the readers that trust the type.
+- Test: tests/answer-shape.test.tsx puts 14 wrong values and null in each of the 21 fields, for a quiz, an ask, an explain and a skip, and renders the card, the thinking row and the document. It also checks that both parsers either refuse a value or pass one that the readers return unchanged. Before the fix it failed on `images`, and on no other field.
+- Second test: each field in turn was removed from the list. 9 removals turn the test red (`other`, `text`, `thinking`, `note`, `readingThinking`, `confidence`, `options`, `answers`, `correctIndices`) and so does `images`. The other 11 fields do not break a reader in a static render. They stay in the list so that it matches the type.
+- The field list and the test's field list are typed over every key, so a new answer field fails the typecheck until both name it.
+- Limit: a static render does not open the "Why" and "Answer" rows. `explanation` and `committed` are covered by the list, not by the test.
+- The comments that the fixes added were read again against the code.

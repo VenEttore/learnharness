@@ -314,6 +314,7 @@ describe("page input a bot-run lesson refuses", () => {
 		["picks as a string", { answers: "Algebra" }],
 		["a pick whose value is an object", { answers: [{ index: 1, label: "Algebra", value: {} }] }],
 		["a letter order that maps to text", { optionOrder: { A: "oops" } }],
+		["a letter order that is a list", { optionOrder: [1, 2] }],
 		["correctIndices as a number", { correctIndices: 1 }],
 		["typed text as an object", { text: { en: "Algebra" } }],
 		["confidence as a string", { confidence: "high" }],
