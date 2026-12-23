@@ -113,7 +113,7 @@ The work comes in four phases:
 - **Routes.**
   - **Create** takes `{ title, key, prompt? }` and returns `{ ok, id, title, existing, cursor }`. `key` is required. A lesson with the same key is returned instead of a new one; the lookup and the create run in one synchronous block. The title is shortened the same way the normal route shortens it. `prompt` becomes the first user message.
   - **Show** returns `{ ok, id, title, phase, plan, openQuestion, messages, cursor }`. `phase` comes from the existing phase fold. `plan` is the latest successful plan in the transcript, which is what the page draws. `messages` is a compact list that keeps each question's call id.
-  - **Turn** takes `{ kind, after, ...payload }` and returns `{ ok, cursor }` or `{ ok, repeat: true, cursor }`. Checks run in this order, all before any write:
+  - **Turn** takes `{ kind, after, ...payload }` and returns `{ ok, cursor }` or `{ ok, repeat: true, cursor }`, plus `openQuestion` when the turn asks a question that is open (ticket 41). Checks run in this order, all before any write:
     1. the lesson exists and is bot-run;
     2. `after` names a message in the lesson;
     3. repeat: if a bot turn of the same kind and checked payload already follows `after`, return `repeat: true` and save nothing;

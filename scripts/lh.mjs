@@ -9,7 +9,10 @@
  *   lh say <lesson> --after <cursor> [--file <path>]   text from --file, else stdin
  *   lh plan <lesson> --after <cursor> [--file <path>]  Mermaid from --file, else stdin
  *   lh ask|probe|recall|probe-done|quiz|explain <lesson> --after <cursor> [--file <path>]
- *                                 a JSON object from --file, else stdin
+ *                                 a JSON object from --file, else stdin.
+ *                                 A question's reply carries openQuestion,
+ *                                 its options numbered as the learner sees
+ *                                 them, so ask then submit is the whole loop
  *   lh answer <lesson> [--wait] [--timeout <seconds>]
  *                                 --wait checks every 2 s until there is
  *                                 at least one item, 600 s by default

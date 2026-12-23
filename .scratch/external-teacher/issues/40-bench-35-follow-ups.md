@@ -4,7 +4,7 @@ Status: claimed
 Blocked by: 37
 Risk: pre-release
 Gate: none
-Host: linuxdev
+Host: ATHENA (Matt, 2026-12-23)
 Touches: components/session-core.ts (error banner), the page's answer display (answer-presentation.ts or its caller), the boundary that stored the bad answer record, tests
 
 From Ven's bench of ticket 35 (2026-11-26, via the Watcher). Blocked by 37 so the page edits land on the 0.9.3 code. On 2026-12-22 the two guide items moved to ticket 41, which rewrites the guide.

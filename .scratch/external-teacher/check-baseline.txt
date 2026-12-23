@@ -1,22 +1,98 @@
+Antigravity continues a chat started by a different provider
+Antigravity continues after saved compaction invalidates the prior prefix
+Antigravity continues after saved edit invalidates the prior prefix
+HTTPS preserves certificate/SNI validation and refuses a private peer before HTTP dispatch
+a cold saved Antigravity question can be answered after losing its native reference
+a copied native ref never loads another main chat’s native session
 a deadline reaps a busy native query and allows a later read
 a fresh prober can retrieve both attempts, distinguish prior cues and pose a targeted follow-up offline
+a late MCP compatibility error cannot restore a cancelled worker continuation
+a lost native reference does not change plugin availability or a canonical practice pose
+a main turn settles against its admitted AGY engine even if the picker changes before publication
+a native chat continues after switching away, taking a turn, and switching back
+a native question settlement double failure stays visible live but the canonical pose can continue cold
+a silent native answer turn keeps the submitted answer but clears continuation authority
+actual host cold graded Coding Questions answer resumes only its exact bound result
+actual host cold ungraded Community answer resumes only its exact bound result
+actual host native dismissed disposition is local, never grades, and cold next turn sends only bound cancellation and new text
+actual host native incompatible disposition is local, never grades, and cold next turn sends only bound cancellation and new text
 cancellation while loading frees the worker slot
+catalogProviders() marks claude-code absent and modelCatalog() hides it when the CLI is missing
+checks a hostname's actual peer again when DNS changes on a new connection
+cold annotated resume advances from a first answer to a distinct second pose and sends only the second answer delta
+cold restart refuses the new auth/old URL gap and double-I/O failure, with or without env
+constructs light native chrome before renderer reporting and accepts appearance only from its exact main-frame origin
+custom key is bound, hidden from generic inventory, and permanently cleared on settings URL rebind
+cwd is an empty temp dir; prompt and mcp config live in a separate private dir
 decoded display labels return exact JSON entry locators, not matches on keys or values of hidden properties
 enforces row and final encoded JSON byte ceilings without claiming unseen rows
+expired native session rebuilds a long lesson without clipping its graded answer
+explicit Continue sends its saved real learner result once
+explicit Continue sends its saved real learner result once past a later compaction marker
+explicit OFF skips automatic checks, but manual checks still run without reading the preference
+external desktop development reads the server's directory rather than the shell's -dev profile
+fresh annotated sibling batch preserves exact results even when sibling calls reuse an ID
+fresh handoff keeps the entire answered sibling batch even if its assistant prose does not fit
+fresh lesson replay delivers the answer and an already accepted parked steer exactly once
+fresh lesson replay refuses an oversized parked steer without consuming it or the saved answer
+fresh main continuation defers unbudgeted optional side exchanges without losing them
+github-copilot: independent default-ON file, restart, explicit OAuth lease and local disconnect
 grep finds a distant match in saved thinking and SQL slices the intended row and follows its pose link
+host settle fails after a real saved AGY question if its reference cannot be written
+host settle fails after a real saved AGY question if its reference cannot be written (terminal save also fails)
 installed Next forced-clone control demonstrates the previous oversized-epilogue acceptance
-isolates malformed sideChats: {}
+isolates malformed sideChats: "x"
 isolates malformed sideChats: [false]
 isolates malformed sideChats: [null]
-isolates malformed sideChats: "x"
+isolates malformed sideChats: {}
+losing native authority does not reopen a superseded question
 main loader resolves Pi's import-only PUBLIC package exports and native OAuth without a CLI or network
+main native practice treats Silent whitespace as a terminal reply error without native authority
+main native prober treats Silent empty as a terminal reply error without native authority
+main native prober treats Silent thinking as a terminal reply error without native authority
+main native visible question and ordinary text still settle successfully
+malformed/unreadable private snapshots are never rewritten or used, unrelated bytes survive
+managed openai requests preserve native session affinity and caching
+managed openrouter requests preserve native session affinity and caching
+missing auth file initializes normally with explicit new key, preserving other settings
+native main POST refuses a held write-ahead rename for a partial sibling answer
+native main POST refuses a held write-ahead rename for new input
+no automatic fresh fallback after a native prompt is dispatched; an explicit Retry can continue
+normal completion escalates termination when the child ignores SIGTERM
+one-shot custom/deepseek-v4.1-flash calls carry private routing ids with caching off
+one-shot opencode-go/claude-haiku-5-5 calls carry private routing ids with caching off
+one-shot opencode-go/gemini-4-argon calls carry private routing ids with caching off
+one-shot opencode-go/glm-5.3 calls carry private routing ids with caching off
+one-shot opencode-go/gpt-6-luna calls carry private routing ids with caching off
+one-shot routing identity stays stable across a native transport retry
+ordinary native read preserves canonical completed output even after dropping the reference
+ordinary native response is preserved but unsuccessful if the resumable reference write fails
+ordinary native response is preserved but unsuccessful if the resumable reference write fails (terminal save also fails)
 pathological regex runs off the server thread, times out and releases the shared worker slot
 plain text after an embedded NUL can still be located with the reported SQL byte offset
+plugin workers keep isolated deepseek-v4.1-flash sessions across tool rounds (cache none)
+plugin workers keep isolated glm-5.3 sessions across tool rounds (cache default)
+practice continues fresh after a silent dismissal
+practice continues fresh on the existing active problem
+private JSON file round-trips global state; creation and atomic replacement are owner-only
+providerKeyPresent("claude-code") requires both explicit opt-in and executable presence
 rejects writes, side statements and tables outside the evidence projection
 returns a UTF-8 bounded prefix and lets SQL retrieve later text exactly
 running queries see fresh saves and original side and practice evidence
 runs real read-only SQLite with exact aliases, JSON, CTEs and visible coverage
+select emits machine JSON for the workflow's download step
+select warns loudly for the legacy unprefixed draft tag
 session query and grep count the damaged file as a coverage gap
 side locators resolve in SQL; context stays in its own thread and delivery copies do not hit
+the documented npm command builds and installs without a checkout, and build failure prevents installation
+the file is mode 0600 (secrets), also after rewrites
+unset = the repo data/ exactly as before (fresh child process, no env)
+uses the shared sensitive-path guard for displays and annotation dispatch
 validates inputs and does not prepare a grammar for aborted, empty, plain, unsupported or oversized requests
+verify fails a draft with a missing blockmap and a stale asset
+verify fails closed when the tag disagrees with package.json
+verify passes the complete draft and exits 0
+verify works after a package version bump without changing the tests
 waits a cold 500ms, opens focus immediately, and never creates an interaction owner
+warm, cold, and missing reference reads preserve the same canonical pending pose
+xai: independent default-ON file, restart, explicit OAuth lease and local disconnect

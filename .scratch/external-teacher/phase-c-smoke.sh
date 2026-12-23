@@ -1,18 +1,35 @@
 #!/usr/bin/env bash
 # Phase C smoke run (ticket 14). Starts LearnHarness with the start lines
 # from docs/external-teacher.md section 1, with the data dir, the key file
-# (LH_AUTH_FILE) and the log in a fresh temp directory, then teaches a scripted no-key lesson through `lh`
-# using the guide's JSON examples as written. The learner's input goes
-# through the page's own routes (POST /api/chat, the dismiss route).
+# (LH_AUTH_FILE) and the log in a fresh temp directory, then teaches a scripted no-key lesson through `lh`.
+# In sections 5 to 8 the learner's input goes through the page's own
+# routes (POST /api/chat, the dismiss route). Section 9d teaches a second
+# lesson as docs/external-teacher.md says to teach in chat: its commands
+# are read from that guide, each question takes one turn and one submit,
+# and `lh show` never runs. "Reference" below is
+# docs/external-teacher-reference.md.
 #
 # Usage: bash .scratch/external-teacher/phase-c-smoke.sh [port]
 # Output: one block per step; the last line is PASS or FAIL with a count.
-# It stops only the server it started (its process tree, by PID).
+# It stops only the server it started (its process tree, by PID), and it
+# fails if something still listens on the port after that.
+# Runs on Linux and in Git Bash on Windows.
 set -u
+case "$(uname -s)" in MINGW* | MSYS* | CYGWIN*) WINDOWS=1 ;; *) WINDOWS=0 ;; esac
+if [ "$WINDOWS" = 1 ]; then
+	PLATFORM_TOOLS="netstat taskkill"
+	# jq for Windows ends each line with CRLF; -b makes it LF.
+	jq() { command jq -b "$@"; }
+else
+	PLATFORM_TOOLS="ss ps"
+fi
+for tool in node npx jq curl git awk sed grep sha256sum $PLATFORM_TOOLS; do
+	type -P "$tool" >/dev/null || { echo "FAIL: $tool is not on PATH; nothing was started"; exit 1; }
+done
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 PORT="${1:-3000}"
 export LH_URL="http://127.0.0.1:$PORT"
-TMP="$(mktemp -d /tmp/lh-phase-c-XXXXXX)"
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/lh-phase-c-XXXXXX")" || exit 1
 DATA="$TMP/lh-data"
 LOG="$TMP/lh-server.log"
 LH=(node "$REPO/scripts/lh.mjs")
@@ -23,15 +40,51 @@ say() { printf '\n== %s\n' "$*"; }
 ok() { printf 'ok: %s\n' "$*"; }
 bad() { printf 'FAIL: %s\n' "$*"; FAILS=$((FAILS + 1)); }
 
-# kill_tree PID: the process and every descendant, children first.
+# listeners PORT: one line for each TCP listener on PORT, the local address
+# first. Exit 2 when the list cannot be read, so that a failed read never
+# looks like a free port.
+listeners() {
+	local out
+	if [ "$WINDOWS" = 1 ]; then
+		out="$(netstat -ano | tr -d '\r')" && grep -q LISTENING <<<"$out" || return 2
+		awk -v p=":$1" '$1 == "TCP" && $4 == "LISTENING" && substr($2, length($2) - length(p) + 1) == p { print $2, "pid " $5 }' <<<"$out"
+	else
+		out="$(ss -ltnp 2>/dev/null)" && grep -q '^State' <<<"$out" || return 2
+		awk -v p=":$1" '$1 == "LISTEN" && substr($4, length($4) - length(p) + 1) == p { print $4, $6 }' <<<"$out"
+	fi
+}
+# kill_tree PID: the process and every descendant. PID is a PID of this
+# shell. On Windows that is an MSYS PID, and taskkill needs the Windows one.
 kill_tree() {
 	local pid=$1 child
+	if [ "$WINDOWS" = 1 ]; then
+		child="$(cat "/proc/$pid/winpid" 2>/dev/null)" && taskkill //T //F //PID "$child" >/dev/null 2>&1
+		return
+	fi
 	for child in $(ps -o pid= --ppid "$pid" 2>/dev/null); do kill_tree "$child"; done
 	kill "$pid" 2>/dev/null
 }
+# stop_server: stops the server's process tree. Fails if the port still has
+# a listener after 15 s, or if that cannot be read.
+stop_server() {
+	[ -n "$SERVER_PID" ] || return 0
+	kill_tree "$SERVER_PID"
+	SERVER_PID=""
+	local left
+	for _ in $(seq 1 30); do
+		if left="$(listeners "$PORT")"; then
+			[ -z "$left" ] && return 0
+		else
+			left="unknown: the listeners could not be read"
+		fi
+		sleep 0.5
+	done
+	echo "still listening on port $PORT after the stop: $left"
+	return 1
+}
 cleanup() {
-	if [ -n "$SERVER_PID" ]; then kill_tree "$SERVER_PID"; fi
 	if [ -n "${JUNK_PID:-}" ]; then kill_tree "$JUNK_PID"; fi
+	stop_server || { echo "FAIL: the server is still running"; exit 1; }
 }
 trap cleanup EXIT
 
@@ -56,8 +109,8 @@ cursor() { C="$(jq -r .cursor <<<"$OUT")"; }
 page() {
 	printf '$ page POST %s %s\n' "$1" "$2"
 	local reply
-	reply="$(curl -s -o /dev/stderr -w '%{http_code}' -X POST "$LH_URL$1" \
-		-H 'Content-Type: application/json' -H "Origin: $LH_URL" --data "$2" 2>"$TMP/page.out")"
+	reply="$(curl -s -o "$TMP/page.out" -w '%{http_code}' -X POST "$LH_URL$1" \
+		-H 'Content-Type: application/json' -H "Origin: $LH_URL" --data "$2")"
 	printf '%s\n[http %s]\n' "$(head -c 400 "$TMP/page.out")" "$reply"
 	if [ "$reply" = 200 ]; then ok "page POST $1"; else bad "page POST $1: http $reply"; fi
 }
@@ -80,8 +133,9 @@ echo "repo $REPO, port $PORT, temp $TMP"
 echo "commit $(git rev-parse HEAD)"
 echo "node $(node -v)"
 
-say "1. Start LearnHarness (guide section 1, step 4; paths under $TMP)"
-if ss -ltn | grep -q "[:.]$PORT "; then echo "port $PORT is busy; pass another port"; exit 1; fi
+say "1. Start LearnHarness (guide section 1; paths under $TMP)"
+BUSY="$(listeners "$PORT")" || { echo "FAIL: cannot read the listening ports"; exit 1; }
+if [ -n "$BUSY" ]; then echo "port $PORT is busy ($BUSY); pass another port"; exit 1; fi
 unset LH_DESKTOP_SERVER LH_DESKTOP_API_SECRET
 unset ANTHROPIC_AUTH_TOKEN ANTHROPIC_OAUTH_TOKEN AZURE_OPENAI_API_KEY GOOGLE_CLOUD_API_KEY CLOUDFLARE_API_KEY COPILOT_GITHUB_TOKEN
 mkdir -p "$DATA" "$TMP/lh-auth"
@@ -90,7 +144,7 @@ SERVER_PID=$!
 echo "server pid $SERVER_PID"
 ls -a "$REPO" | grep -E '^\.env' && bad ".env file in the repo" || ok "no .env* file in the repo"
 
-say "2. Wait until lh show no-such-lesson exits 1 (guide section 1, step 5)"
+say "2. Wait until lh show no-such-lesson exits 1 (guide section 1)"
 for _ in $(seq 1 120); do
 	"${LH[@]}" show no-such-lesson >/dev/null 2>&1
 	[ $? = 1 ] && break
@@ -101,17 +155,22 @@ printf '$ grep -E %s %s\n' "'Local: +http://127\\.0\\.0\\.1:$PORT'" "$LOG"
 grep -E "Local: +http://127\.0\.0\.1:$PORT" "$LOG" && ok "log shows the loopback Local line" || bad "no Local line in the log"
 
 printf '$ ln -sf %s %s; lh show no-such-lesson (through the link)\n' "$REPO/scripts/lh.mjs" "$TMP/bin/lh"
-mkdir -p "$TMP/bin" && ln -sf "$REPO/scripts/lh.mjs" "$TMP/bin/lh"
+# nativestrict: without it, Git Bash's ln makes a copy, not a link.
+mkdir -p "$TMP/bin" && MSYS=winsymlinks:nativestrict ln -sf "$REPO/scripts/lh.mjs" "$TMP/bin/lh"
+[ -L "$TMP/bin/lh" ] || bad "no symlink was made (on Windows, turn on Developer Mode)"
 OUT="$("$TMP/bin/lh" show no-such-lesson)"; code=$?
 printf '%s\n[exit %s]\n' "$OUT" "$code"
-[ "$code" = 1 ] && jq -e '.code=="not_found"' >/dev/null <<<"$OUT" && ok "lh runs through a symlink (guide step 3)" || bad "lh through a symlink"
+[ "$code" = 1 ] && jq -e '.code=="not_found"' >/dev/null <<<"$OUT" && ok "lh runs through a symlink (guide section 1)" || bad "lh through a symlink"
 
 say "3. The port is loopback-only"
-ss -ltnp 2>/dev/null | grep "[:.]$PORT " || true
-if ss -ltn | awk '{print $4}' | grep -E "[:.]$PORT\$" | grep -vqE "^127\.0\.0\.1:"; then
-	bad "something listens on $PORT beyond 127.0.0.1"
+LISTEN="$(listeners "$PORT")" || bad "cannot read the listening ports"
+echo "$LISTEN"
+if [ -z "$LISTEN" ]; then bad "the server is not in the list of listeners"
+elif grep -vqE "^127\.0\.0\.1:" <<<"$LISTEN"; then bad "something listens on $PORT beyond 127.0.0.1"
 else ok "only 127.0.0.1:$PORT listens"; fi
-for ip in $(hostname -I); do
+IPS="$(node -p 'Object.values(os.networkInterfaces()).flat().filter((a) => a.family === "IPv4" && !a.internal).map((a) => a.address).join(" ")')"
+[ -n "$IPS" ] || bad "no other IPv4 address to try"
+for ip in $IPS; do
 	printf '$ curl http://%s:%s/\n' "$ip" "$PORT"
 	curl -s -m 5 -o /dev/null "http://$ip:$PORT/"
 	code=$?
@@ -134,9 +193,12 @@ body="$(curl -s -H 'Origin: http://evil.example' "$LH_URL/api/external/chats/x")
 echo "$body"
 jq -e '.code=="forbidden_origin"' >/dev/null <<<"$body" && ok "browser Origin is refused" || bad "browser Origin was not refused"
 
-say "4. Exit 3 and usage refusals (guide section 2, section 5)"
-printf '$ LH_URL=http://127.0.0.1:9 lh show x\n'
-OUT="$(LH_URL=http://127.0.0.1:9 "${LH[@]}" show x)"; code=$?
+say "4. Exit 3 and usage refusals (reference sections 2 and 5)"
+# A port the system just gave out and took back. A fixed one can be in use:
+# Windows can run a service on port 9.
+CLOSED="$(node -e 'const s = require("net").createServer().listen(0, "127.0.0.1", () => { console.log(s.address().port); s.close(); })')"
+printf '$ LH_URL=http://127.0.0.1:%s lh show x\n' "$CLOSED"
+OUT="$(LH_URL="http://127.0.0.1:$CLOSED" "${LH[@]}" show x)"; code=$?
 printf '%s\n[exit %s]\n' "$OUT" "$code"
 [ "$code" = 3 ] && jq -e '.code=="unreachable" and (.error|test("is not reachable")) and .guide=="docs/external-teacher.md"' >/dev/null <<<"$OUT" \
 	&& ok "unreachable: exit 3" || bad "unreachable reply"
@@ -147,7 +209,7 @@ lh_run 1 '.code=="usage"' probe x --after y <<<'{not json'
 lh_run 1 '.code=="usage"' answer x --timeout 5
 lh_run 1 '.code=="usage"' frobnicate
 
-say "5. Create the lesson (guide section 3)"
+say "5. Create the lesson (guide section 2)"
 lh_run 0 '.ok and .existing==false and .title=="Binary search" and (.items|length)==1 and .items[0].type=="message" and .items[0].text=="I want to understand why binary search is fast." and .cursor==.items[0].id' \
 	lesson new --title 'Binary search' --key binary-search-1 --prompt 'I want to understand why binary search is fast.'
 L="$(jq -r .id <<<"$OUT")"; cursor
@@ -158,7 +220,7 @@ code="$(curl -s -o /dev/null -w '%{http_code}' "$LH_URL/chat/$L")"
 lh_run 1 ".code==\"unread_input\" and (.items|length)==1 and .cursor==\"$C\"" say "$L" --after "$L" <<<"Hello."
 lh_run 0 '.phase=="probe" and .plan==null and .openQuestion==null' show "$L"
 
-say "6. Probe: ask, probe, recall, probe-done (guide JSON as written)"
+say "6. Probe: ask, probe, recall, probe-done, with a say between questions"
 lh_run 0 '.ok' ask "$L" --after "$C" <<'EOF'
 {"text":"Before we start, I'd like to know where you're headed.","question":"What do you want to be able to do with binary search?","options":[{"label":"Explain why it takes log n steps","value":"why-log-n"},{"label":"Write it without off-by-one bugs","value":"write-it"},{"label":"Both","value":"both"}]}
 EOF
@@ -212,7 +274,7 @@ EOF
 cursor
 lh_run 0 '.phase=="plan"' show "$L"
 
-say "7. Plan (guide JSON as written)"
+say "7. Plan"
 lh_run 1 '.code=="wrong_phase" and .phase=="plan"' probe "$L" --after "$C" <<'EOF'
 {"question":"Late probe?","options":[{"label":"A","value":"a"},{"label":"B","value":"b"}],"explanation":"x","correctAnswer":"a"}
 EOF
@@ -307,11 +369,10 @@ lh_run 0 '.ok' say "$E" --after "$E" <<<"Hello, where shall we start?"
 model="$(curl -s -X POST "$LH_URL/api/chats" -H 'Content-Type: application/json' -H "Origin: $LH_URL" --data '{"title":"model lesson"}' | jq -r .id)"
 echo "model lesson $model"
 lh_run 1 '.code=="not_bot_run"' show "$model"
-mkdir -p "$TMP/junk" && echo '<html>not json</html>' > "$TMP/junk/index.html"
-JPORT=$((PORT + 17))
-python3 -m http.server "$JPORT" --bind 127.0.0.1 --directory "$TMP/junk" >/dev/null 2>&1 &
+node -e 'const s = require("http").createServer((q, r) => { r.writeHead(404, { "Content-Type": "text/html" }); r.end("<html>not json</html>"); }).listen(0, "127.0.0.1", () => console.log(s.address().port))' > "$TMP/junk-port" 2>&1 &
 JUNK_PID=$!
-sleep 1
+for _ in $(seq 1 50); do [ -s "$TMP/junk-port" ] && break; sleep 0.2; done
+JPORT="$(cat "$TMP/junk-port")"
 printf '$ LH_URL=http://127.0.0.1:%s lh show x\n' "$JPORT"
 OUT="$(LH_URL="http://127.0.0.1:$JPORT" "${LH[@]}" show x)"; code=$?
 printf '%s\n[exit %s]\n' "$OUT" "$code"
@@ -378,7 +439,7 @@ cursor
 lh_run 0 '.items[0].type=="skip" and .items[0].kind=="ask" and .openQuestion==null' submit "$S" --after "$C" <<<'{"skip":true}'
 lh_run 0 '.repeat==true' submit "$S" --after "$C" <<<'{"skip":true}'
 
-say "9c. Lesson close: the knowledge graph (guide section 7, \"At lesson close\"; tickets 30 and 32)"
+say "9c. Lesson close: the knowledge graph (reference section 7, \"Close a lesson\"; tickets 30 and 32)"
 # graph_status: /api/graph/status's graphDataRevision, the number the
 # lesson page's coverage ring and the graph view watch.
 graph_status() { curl -s "$LH_URL/api/graph/status" -H "Origin: $LH_URL" | jq '.graphDataRevision'; }
@@ -439,10 +500,86 @@ echo "graphDataRevision $REV1, ring $RING1"
 [ "$REV1" != "$REV0" ] && ok "graphDataRevision moved: the signal the ring and the graph view watch (the redraw itself is tests/coverage-ring-refresh.test.tsx)" || bad "graphDataRevision did not move"
 jq -e '.uncoveredCount==0 and .uncoveredTokens==0' >/dev/null <<<"$RING1" && ok "the ring's numbers drained to zero" || bad "ring after findings: $RING1"
 
+say "9d. The chat loop: two commands for each question, from probe to close, no lh show (ticket 41)"
+GUIDE="$REPO/docs/external-teacher.md"
+LOOP_LOG="$TMP/loop-commands.txt"
+: > "$LOOP_LOG"
+# loop EXPECTED_EXIT JQ_CHECK COMMAND ARGS...: lh_run, with the command logged.
+loop() { echo "$3" >> "$LOOP_LOG"; lh_run "$@"; }
+# guide_input KIND N: the heredoc of the guide's Nth `lh KIND` example.
+guide_input() {
+	awk -v start="lh $1 \"\$L\" --after \"\$C\" <<'EOF'" -v want="$2" '
+		{ line = $0; sub(/^ +/, "", line) }
+		on && line == "EOF" { exit }
+		on { print (indent ? substr($0, indent + 1) : $0) }
+		line == start && ++n == want { on = 1; indent = length($0) - length(line) }' "$GUIDE"
+}
+# ask_in_chat KIND N JQ_CHECK: asks the guide's Nth KIND example. The reply
+# alone must hold what the chat message needs.
+ask_in_chat() {
+	guide_input "$1" "$2" > "$TMP/loop-in"
+	[ -s "$TMP/loop-in" ] || bad "the guide has no example $2 of lh $1"
+	loop 0 ".ok and (.openQuestion.options|type==\"array\") and .openQuestion.input.question != null and $3" "$1" "$S" --after "$C" --file "$TMP/loop-in"
+	cursor
+	printf 'chat message:\n%s\n\n%s\n%s\n' "$(jq -r .openQuestion.text <<<"$OUT")" "$(jq -r .openQuestion.input.question <<<"$OUT")" "$(jq -r '.openQuestion.options[]|"\(.number). \(.label)"' <<<"$OUT")"
+}
+# number_of LABEL: the number the chat message shows for LABEL.
+number_of() { jq -r --arg l "$1" '.openQuestion.options[]|select(.label==$l)|.number' <<<"$OUT"; }
+# saves JQ_CHECK JSON: the learner's answer.
+saves() { loop 0 ".ok and .repeat==false and .openQuestion==null and (.items|length)==1 and $1" submit "$S" --after "$C" <<<"$2"; cursor; }
+
+loop 0 '.ok and .existing==false' lesson new --title 'Binary search' --key chat-loop-1 --prompt 'I want to understand why binary search is fast.'
+S="$(jq -r .id <<<"$OUT")"; cursor
+ask_in_chat ask 1 '(.openQuestion.options|length)==2'
+saves '.items[0].answers[0].label=="Explain why it takes log n steps"' "{\"picks\":[$(number_of 'Explain why it takes log n steps')]}"
+ask_in_chat probe 1 '(.openQuestion.options|length)==3'
+saves '.items[0].correct==true and .items[0].confidence==70' "{\"picks\":[$(number_of 'About 10')],\"confidence\":70}"
+ask_in_chat recall 1 '.openQuestion.options==[]'
+saves '.items[0].text=="So the half you drop cannot hold it."' '{"text":"So the half you drop cannot hold it."}'
+guide_input probe-done 1 > "$TMP/loop-in"
+loop 0 ".ok and .cursor==\"steer_probe_$S\" and (has(\"openQuestion\")|not)" probe-done "$S" --after "$C" --file "$TMP/loop-in"; cursor
+guide_input plan 1 > "$TMP/loop-in"
+loop 0 '.ok' plan "$S" --after "$C" --file "$TMP/loop-in"; cursor
+ask_in_chat ask 2 '(.openQuestion.options|length)==2'
+saves '.items[0].answers[0].index==1' '{"picks":[1]}'
+QUIZ_AT="$C"
+ask_in_chat quiz 1 '(.openQuestion.options|length)==3'
+QUESTION="$(jq -c .openQuestion <<<"$OUT")"
+echo "the quiz's reply was lost: the same command again returns the same open question"
+lh_run 0 ".repeat==true and .cursor==\"$C\" and .openQuestion==$QUESTION" quiz "$S" --after "$QUIZ_AT" --file "$TMP/loop-in"
+saves '.items[0].correct==true and .items[0].answers[0].label=="7 or 8"' "{\"picks\":[$(number_of '7 or 8')],\"confidence\":90,\"thinking\":\"The upper half is all bigger.\"}"
+ask_in_chat explain 1 '.openQuestion.options==[]'
+saves '.items[0].kind=="explain"' '{"text":"Halving 16 down to 1 takes log2 16 steps."}'
+guide_input say 1 > "$TMP/loop-in"
+grep -q "Each comparison halves the range" "$TMP/loop-in" && ok "the guide's closing say was read" || bad "no closing say in the guide"
+loop 0 '.ok' say "$S" --after "$C" --file "$TMP/loop-in"; cursor
+loop 0 '.ok and (.batches|length)==1' extract-view "$S"
+VIEW="$OUT"
+jq -e '(.prompt|test("Yes, sorted order is what makes a comparison useful")) and (.prompt|test("halvings leave"))' >/dev/null <<<"$VIEW" && ok "the teaching carried in the questions' text is in the extraction view" || bad "a question's text is missing from the extraction view"
+jq -n '{propositions:[{id:"p1",name:"Halvings to one item",statement:"After k halvings, n items are down to n/2^k, so log2 n halvings reach one item.",aliases:[]}]}' > "$TMP/drafts.json"
+loop 0 '.ok and .matches[0].propositionId=="p1" and (.matches[0]|has("id")|not)' graph find --file "$TMP/drafts.json"
+jq -n --argjson v "$VIEW" --slurpfile d "$TMP/drafts.json" '($v.batches[0].messageIds) as $ids
+	| {messageIds:$ids, findings:{propositions:[$d[0].propositions[0] + {messageId:$ids[-1]}], chains:[]}, verdicts:{links:[]}}' > "$TMP/findings.json"
+loop 0 '.ok and .merged==true and .remaining==0 and .learnerLine=="This lesson added 1 new fact to your graph."' findings "$S" --file "$TMP/findings.json"
+echo "chat message: $(jq -r .learnerLine <<<"$OUT")"
+lh_run 0 '.batches==[] and .uncoveredCount==0 and (.items|length)==0' extract-view "$S"
+jq -e '[.sessions[]|select(.id=="'"$S"'")][0].propositions==1' >/dev/null <<<"$("${LH[@]}" graph sessions)" && ok "the close added the one drafted fact and no other" || bad "the close added other facts"
+echo "commands: $(tr '\n' ' ' < "$LOOP_LOG")"
+QUESTIONS="$(grep -cE '^(ask|probe|recall|quiz|explain)$' "$LOOP_LOG")"
+SUBMITS="$(grep -c '^submit$' "$LOOP_LOG")"
+echo "questions $QUESTIONS, submits $SUBMITS, commands for each question $(((QUESTIONS + SUBMITS) / QUESTIONS))"
+[ "$QUESTIONS" = 6 ] && [ "$SUBMITS" = 6 ] && ! grep -qE '^(show|answer)$' "$LOOP_LOG" && ok "two commands for each question, and no lh show or lh answer" || bad "the loop took more than two commands for a question"
+echo "the count line saved with lh say, as the guide did before ticket 41, leaves the lesson unread again"
+lh_run 0 '.ok' say "$S" --after "$C" <<<'This lesson added 1 new fact to your graph.'
+lh_run 0 '(.batches|length)==1 and .uncoveredCount==1' extract-view "$S"
+
 say "10. No model ran"
 printf '$ grep -iE "agent|provider|api key|error" %s\n' "$LOG"
 grep -iE "agent|provider|api key|error" "$LOG" || echo "(no matches)"
 grep -qiE "turn refused|models_not_configured|Error:" "$LOG" && bad "the server log shows a model turn or an error" || ok "the server log shows no model turn and no error"
+
+say "11. Stop the server"
+stop_server && ok "nothing listens on port $PORT" || bad "the server is still running"
 
 echo
 if [ "$FAILS" = 0 ]; then echo "PASS"; else echo "FAIL: $FAILS check(s)"; fi
