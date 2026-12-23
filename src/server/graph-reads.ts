@@ -17,12 +17,11 @@ import {
 	type CandidateProposition,
 	type CandidateRequest,
 } from "../core/proposition-candidates.ts";
-import { FACTORY_SETTINGS } from "../core/settings.ts";
 import type { ChatRecord } from "../core/contracts.ts";
 import type { AgentTool } from "@earendil-works/pi-agent-core";
 import { Type } from "typebox";
 import { botLesson, cursorAndItems, externalFailure } from "./bot-run.ts";
-import { stores } from "./stores.ts";
+import { effectiveSettings, stores } from "./stores.ts";
 
 /**
  * Graph reads for the Bot Teacher (fork, ADR 0001; option A of
@@ -55,9 +54,9 @@ export interface ExtractView {
 	uncoveredTokens: number;
 }
 
-/** The extraction pipeline's chunk budget. The server's pipeline sets no
- *  getChunkTokens, so it runs on the factory value; this matches it. */
-const CHUNK_TOKENS = FACTORY_SETTINGS.graph.extractionChunkTokens;
+/** The extraction pipeline's chunk budget: the learner's setting, as
+ *  chat-handler.ts gives the pipeline its getChunkTokens. */
+const settingsChunkTokens = () => effectiveSettings().graph.extractionChunkTokens;
 
 /** One unread batch with the coverage slots a merge of it checkpoints. */
 export interface UnreadBatch extends ExtractViewBatch {
@@ -67,7 +66,7 @@ export interface UnreadBatch extends ExtractViewBatch {
 /** The lesson's unread teacher text in the batches runExtraction builds
  *  (src/agent/subagents/extraction.ts), from the coverage file as it is
  *  now, plus the visible-message coverage it was derived from. */
-export function unreadBatches(record: ChatRecord, chunkTokens: number = CHUNK_TOKENS): {
+export function unreadBatches(record: ChatRecord, chunkTokens: number = settingsChunkTokens()): {
 	batches: UnreadBatch[];
 	covered: ReturnType<typeof coverageOf>;
 } {
@@ -86,7 +85,7 @@ export function unreadBatches(record: ChatRecord, chunkTokens: number = CHUNK_TO
 
 /** The same batching and view runExtraction builds for a chat
  *  (src/agent/subagents/extraction.ts), without the model call. */
-export function extractViewOf(record: ChatRecord, chunkTokens: number = CHUNK_TOKENS): ExtractView {
+export function extractViewOf(record: ChatRecord, chunkTokens: number = settingsChunkTokens()): ExtractView {
 	const graph = getGraph(stores.graphStore);
 	const unread = unreadBatches(record, chunkTokens);
 	const covered = unread.covered;

@@ -1,9 +1,9 @@
 /**
  * BOT-RUN EXTRACTION (fork, ADR 0001): a bot-run lesson never calls a
  * LearnHarness model, so knowledge-graph extraction returns an empty result
- * for it before the "models not configured" check. That one guard covers
- * the manual extract button and the automatic trigger, which both call
- * runExtraction. Runs under an isolated LH_DATA_DIR with no model
+ * for it before the provider catalog refresh and the "models not configured"
+ * check. That one guard, in startExtraction, covers the manual extract
+ * button and the automatic trigger (runExtraction). Runs under an isolated LH_DATA_DIR with no model
  * configured; every app-module import is dynamic so the seam is set before
  * config.ts loads.
  */
@@ -17,13 +17,11 @@ import { after, describe, it } from "node:test";
 const TMP_DATA = fs.mkdtempSync(path.join(os.tmpdir(), "lh-bot-run-extraction-"));
 process.env.LH_DATA_DIR = TMP_DATA;
 
-const { createExtractionPipeline } = await import("../src/agent/subagents/extraction.ts");
+const { createExtractionPipeline, ExtractionStageUnavailableError } = await import("../src/agent/subagents/extraction.ts");
 const { ModelsNotConfiguredError } = await import("../src/core/settings.ts");
 const { stores } = await import("../src/server/stores.ts");
-const { extraction } = await import("../src/server/index.ts");
 const { POST } = await import("../app/api/graph/coverage/extract/route.ts");
 type LhMessage = import("../src/core/native-messages.ts").LhMessage;
-type EmissionStats = import("../src/core/graph.ts").EmissionStats;
 
 after(() => {
 	fs.rmSync(TMP_DATA, { recursive: true, force: true });
@@ -52,6 +50,10 @@ function throwingPipeline() {
 	let engineCalls = 0;
 	const pipeline = createExtractionPipeline({
 		...stores,
+		// The catalog refresh contacts the provider, so it counts as a call.
+		prepareStages: async () => {
+			engineCalls++;
+		},
 		engineFor: () => {
 			engineCalls++;
 			throw new Error("extraction asked for a model engine");
@@ -73,7 +75,7 @@ describe("extraction on a bot-run lesson", () => {
 	it("an ordinary lesson still reaches the engine (the throwing engine is live)", async () => {
 		const { pipeline, engineCalls } = throwingPipeline();
 		const chat = lesson("ordinary", false);
-		await assert.rejects(pipeline.runExtraction(chat.id), /asked for a model engine/);
+		await assert.rejects(pipeline.runExtraction(chat.id), ExtractionStageUnavailableError);
 		assert.ok(engineCalls() > 0);
 	});
 
@@ -85,37 +87,24 @@ describe("extraction on a bot-run lesson", () => {
 });
 
 describe("POST /api/graph/coverage/extract", () => {
-	/** Runs the real route and returns the run it started, so the test can
-	 *  await the fire-and-forget promise. The app's shared pipeline resolves
-	 *  engines from settings, and this data dir configures none. */
-	async function extractVia(chatId: string): Promise<{ status: number; run: Promise<EmissionStats> }> {
-		const original = extraction.runExtraction;
-		let run: Promise<EmissionStats> | undefined;
-		extraction.runExtraction = (id) => (run = original(id));
-		try {
-			const res = await POST(
-				new Request("http://test/api/graph/coverage/extract", {
-					method: "POST",
-					headers: { "Content-Type": "application/json" },
-					body: JSON.stringify({ chatId }),
-				}),
-			);
-			assert.ok(run, "the route started a run");
-			return { status: res.status, run };
-		} finally {
-			extraction.runExtraction = original;
-		}
-	}
+	const extract = (chatId: string) =>
+		POST(
+			new Request("http://test/api/graph/coverage/extract", {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ chatId }),
+			}),
+		);
 
-	it("on a bot-run lesson the run ends empty without reaching the model gate", async () => {
-		const { status, run } = await extractVia(lesson("route-bot", true).id);
-		assert.equal(status, 202);
-		assert.deepEqual(await run, { nodes: 0, chains: 0 });
+	it("starts nothing on a bot-run lesson and never reaches the model gate", async () => {
+		const res = await extract(lesson("route-bot", true).id);
+		assert.equal(res.status, 200);
+		assert.deepEqual(await res.json(), { started: false });
 	});
 
-	it("on an ordinary lesson the same run is refused for the missing model", async () => {
-		const { status, run } = await extractVia(lesson("route-ordinary", false).id);
-		assert.equal(status, 202);
-		await assert.rejects(run, ModelsNotConfiguredError);
+	it("on an ordinary lesson the same request is refused for the missing model", async () => {
+		const res = await extract(lesson("route-ordinary", false).id);
+		assert.equal(res.status, 503);
+		assert.equal(((await res.json()) as { code?: string }).code, "models_not_configured");
 	});
 });

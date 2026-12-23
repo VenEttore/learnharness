@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef } from "react";
 import { ToolContentResponse, MessageResponse } from "@/components/ai-elements/message";
-import { blockLayout, GRAPH_PAD, PlanDiagram, TEXT_CAP_SCALE } from "@/components/plan-block";
+import { GRAPH_PAD, PlanDiagram, PlanLayoutProbe, usePlanLayout } from "@/components/plan-block";
 import { CONFIDENCE_STOPS, type QuestionCard as QuestionCardData, type QuestionCardQuestion } from "@/src/core";
 
 /**
@@ -43,11 +43,11 @@ function replyHint(q: QuestionCardQuestion): string {
 }
 
 // The map's width on a 390 px phone (the sheet pads 16 px each side), the
-// node title size in svg units (text-xs), and the smallest title worth
+// largest node title (px), and the smallest title worth
 // drawing (plan map and charts alike). Below that the card shows the
 // current node's title alone, or a note for a chart.
 const CARD_MAP_WIDTH = 358;
-const NODE_TEXT_UNITS = 11;
+const MAX_LABEL_PX = 16;
 const MIN_LABEL_PX = 10;
 const MAP_PAD = GRAPH_PAD + 8;
 
@@ -58,27 +58,32 @@ function PlanMap({ plan }: { plan: NonNullable<QuestionCardData["plan"]> }) {
 	const visited = new Set(plan.visited);
 	const statusOf = (id: string) => (id === plan.current ? "current" : visited.has(id) ? "visited" : "upcoming");
 	const currentTitle = plan.current ? plan.tree.nodes.find((n) => n.id === plan.current)?.title : undefined;
-	const layout = blockLayout(plan.tree.nodes, plan.tree.edges);
-	const scale = Math.min(CARD_MAP_WIDTH / (Math.max(layout.width, 1) + 2 * MAP_PAD), TEXT_CAP_SCALE);
-	const legible = scale * NODE_TEXT_UNITS >= MIN_LABEL_PX;
+	const { layout, probe } = usePlanLayout(plan.tree);
+	const labelPx = (CARD_MAP_WIDTH / (Math.max(layout.width, 1) + 2 * MAP_PAD)) * layout.fontSize;
+	const legible = labelPx >= MIN_LABEL_PX;
 	return (
-		<div data-testid="card-plan">
-			{legible && (
-				<PlanDiagram
-					nodes={plan.tree.nodes}
-					edges={plan.tree.edges}
-					statusOf={statusOf}
-					glowId={plan.current}
-					markerId={markerId}
-					pad={MAP_PAD}
-					textCapScale={TEXT_CAP_SCALE}
-				/>
-			)}
-			<p className="mt-2 text-sm">
-				<span className="text-muted-foreground">Now: </span>
-				<span data-testid="card-current-node">{currentTitle ?? "not started"}</span>
-			</p>
-		</div>
+		<>
+			{/* Outside the map: it measures a plan even when the card does not draw it. */}
+			<PlanLayoutProbe probe={probe} />
+			<div data-testid="card-plan">
+				{legible && (
+					<PlanDiagram
+						layout={layout}
+						nodes={plan.tree.nodes}
+						edges={plan.tree.edges}
+						statusOf={statusOf}
+						glowId={plan.current}
+						markerId={markerId}
+						pad={MAP_PAD}
+						textCap={MAX_LABEL_PX}
+					/>
+				)}
+				<p className="mt-2 text-sm">
+					<span className="text-muted-foreground">Now: </span>
+					<span data-testid="card-current-node">{currentTitle ?? "not started"}</span>
+				</p>
+			</div>
+		</>
 	);
 }
 
