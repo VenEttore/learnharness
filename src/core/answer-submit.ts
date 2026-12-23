@@ -253,7 +253,9 @@ export function planSubmit(lessonId: string, show: ShowReply, after: string, inp
 	let saved: Record<string, unknown> = {};
 	if (result) {
 		try {
-			saved = JSON.parse(result.text) as Record<string, unknown>;
+			// The answer's JSON is the first line (JSON.stringify writes no
+			// raw newline); image labels can follow it (nativeAnswerContent).
+			saved = JSON.parse(result.text.split("\n", 1)[0]!) as Record<string, unknown>;
 		} catch {
 			// unreadable: never equal, so refused below
 		}
