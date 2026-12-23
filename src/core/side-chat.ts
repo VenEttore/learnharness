@@ -43,6 +43,7 @@ import { randomHex } from "./random-id.ts";
 import { citationsToReadableText, collectCitations } from "./citations.ts";
 import { messageMarkdown } from "./session-markdown.ts";
 import { answeredOptionLetters } from "./answer-presentation.ts";
+import { readableAnswer } from "./answer-shape.ts";
 import { displayedOptionLetter, questionDisplayOptions, type QuestionAnswerData } from "./question-core.ts";
 import { QUESTION_TOOLS, toolQuestionKind } from "./pending.ts";
 import { parseQuestionInput } from "./tool-parts.ts";
@@ -357,8 +358,9 @@ function quizHeading(answer: QuestionAnswerData, tool: string): string {
 /** An ANSWERED question in full: options with the key, the learner's
  *  answer, the verdict and the explanation/committed answer. */
 function answeredQuestionMarkdown(result: ToolResultMessage, input: Record<string, unknown> | undefined): string | null {
-	const answer = result.details as QuestionAnswerData | undefined;
-	if (!answer || typeof answer !== "object" || typeof answer.questionText !== "string") return null;
+	const saved = result.details as QuestionAnswerData | undefined;
+	if (!saved || typeof saved !== "object" || typeof saved.questionText !== "string") return null;
+	const answer = readableAnswer(saved);
 	const lines: string[] = [`### ${quizHeading(answer, result.toolName)} (answered)`];
 	if (typeof answer.readingThinking === "string" && answer.readingThinking.trim()) {
 		lines.push(`*The learner's notes while reading, before this question:* ${answer.readingThinking.trim()}`);

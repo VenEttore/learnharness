@@ -305,6 +305,59 @@ describe("page input a bot-run lesson refuses", () => {
 		assert.equal(chatStore.getChat(chat.id)!.messages.length, 0);
 	});
 
+	// External-teacher 40: a bench that built requests by hand stored
+	// `options: "oops"`, and the lesson page then answered 500 for good.
+	const wrongAnswers: [string, Record<string, unknown>][] = [
+		["options as a string", { options: "oops" }],
+		["an option row that is no row", { options: [{ index: 1, label: "Algebra" }, null] }],
+		["an option row without its index", { options: [{ label: "Algebra" }] }],
+		["picks as a string", { answers: "Algebra" }],
+		["a pick whose value is an object", { answers: [{ index: 1, label: "Algebra", value: {} }] }],
+		["a letter order that maps to text", { optionOrder: { A: "oops" } }],
+		["a letter order that is a list", { optionOrder: [1, 2] }],
+		["correctIndices as a number", { correctIndices: 1 }],
+		["typed text as an object", { text: { en: "Algebra" } }],
+		["confidence as a string", { confidence: "high" }],
+	];
+	for (const [name, wrong] of wrongAnswers) {
+		const field = Object.keys(wrong)[0]!;
+		it(`an answer with ${name} is 400, names the field, saves nothing and keeps the question open`, async () => {
+			const chat = botLesson(`Wrong answer: ${name}`, true);
+			const seeded = seedOpenAsk(chat.id, "call-ask");
+			const answer = { kind: "ask", questionText: ASK.question, dontKnow: false, answers: [], answeredAt: new Date().toISOString(), ...wrong };
+			const res = await handleChatRequest(post(chat.id, { type: "answer", toolCallId: "call-ask", answer }), throwingBuilder);
+			assert.equal(res.status, 400);
+			assert.ok(((await res.json()) as { error: string }).error.includes(field));
+			assert.deepEqual(chatStore.getChat(chat.id)!.messages, seeded);
+			assert.equal(danglingQuestionOf(chatStore.getChat(chat.id)!.messages)?.toolCallId, "call-ask");
+		});
+	}
+
+	it("an answer that is a list is 400, saves nothing and keeps the question open", async () => {
+		const chat = botLesson("Wrong answer: a list", true);
+		const seeded = seedOpenAsk(chat.id, "call-ask");
+		const res = await handleChatRequest(post(chat.id, { type: "answer", toolCallId: "call-ask", answer: [{ index: 1, label: "Algebra", value: "Algebra" }] }), throwingBuilder);
+		assert.equal(res.status, 400);
+		assert.deepEqual(chatStore.getChat(chat.id)!.messages, seeded);
+	});
+
+	for (const [name, wrong] of [["options as a string", { options: "oops" }], ["an image that is no image", { images: { answer: [{}] } }]] as const) it(`a skip with ${name} is 400 and saves nothing`, async () => {
+		const chat = botLesson(`Wrong skip: ${name}`, true);
+		const seeded = seedOpenAsk(chat.id, "call-ask");
+		const answer = { kind: "ask", questionText: ASK.question, dontKnow: false, answers: [], dismissed: true, answeredAt: new Date().toISOString(), ...wrong };
+		const res = await dismissRoute(
+			new Request(`http://test/api/chats/${chat.id}/dismiss`, {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ input: { type: "dismiss", toolCallId: "call-ask", answer } }),
+			}),
+			{ params: Promise.resolve({ id: chat.id }) },
+		);
+		assert.equal(res.status, 400);
+		assert.ok(((await res.json()) as { error: string }).error);
+		assert.deepEqual(chatStore.getChat(chat.id)!.messages, seeded);
+	});
+
 	it("an answer with no open question is 400 with the append error, as for ordinary lessons", async () => {
 		const chat = botLesson("Stray answer", true);
 		const answer = { kind: "ask", questionText: "?", dontKnow: false, answers: [], answeredAt: new Date().toISOString() };
