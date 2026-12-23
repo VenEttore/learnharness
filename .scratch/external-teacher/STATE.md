@@ -4,7 +4,7 @@ max_suborchestrators: 1
 destination: One LearnHarness lesson taught by a Grok Bot through lh, with no LearnHarness model calls.
 host: ATHENA (Windows, from 2026-12-23, Matt: linuxdev ran out of memory). Do not start work on linuxdev. Before: linuxdev, ~/code/learnharness.
 live:
-  41 external-teacher-41-chat-first (task id: next commit) running
+  41 external-teacher-41-chat-first node:delegated-task:command%3Amcp%3A2de4cbb1-f500-4f6e-bab9-279a41787354%3Adelegate-task%3Aexternal-teacher-41-athena-1 running
   (40 is still paused)
 touches-locked: 40, 41
 reserved-through: 48
