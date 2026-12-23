@@ -2,7 +2,6 @@ Antigravity continues a chat started by a different provider
 Antigravity continues after saved compaction invalidates the prior prefix
 Antigravity continues after saved edit invalidates the prior prefix
 HTTPS preserves certificate/SNI validation and refuses a private peer before HTTP dispatch
-a bot that also escapes backslashes for bash: `$name`s go, backslashes stay
 a cold saved Antigravity question can be answered after losing its native reference
 a copied native ref never loads another main chat’s native session
 a deadline reaps a busy native query and allows a later read
@@ -75,7 +74,6 @@ plugin workers keep isolated deepseek-v4.1-flash sessions across tool rounds (ca
 plugin workers keep isolated glm-5.3 sessions across tool rounds (cache default)
 practice continues fresh after a silent dismissal
 practice continues fresh on the existing active problem
-prints save_failed with no cursor, and a rerun with the same key makes the lesson once
 private JSON file round-trips global state; creation and atomic replacement are owner-only
 providerKeyPresent("claude-code") requires both explicit opt-in and executable presence
 rejects writes, side statements and tables outside the evidence projection

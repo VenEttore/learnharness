@@ -295,3 +295,33 @@ describe("side questions on the lesson page", () => {
 		host.remove();
 	});
 });
+
+// The chat-first loop puts the feedback and the teaching text in a question's
+// `text` field instead of a separate `say` (external-teacher 41), so the page
+// must draw that text the same whichever command carried it.
+describe("teaching text beside a question", () => {
+	const TEXT = "**Right**: each comparison halves $n$.\n\nAfter $k$ halvings:\n\n$$n/2^k = 1$$\n\n- so $k = \\log_2 n$\n- `lo = mid + 1` drops the half\n\n| n | steps |\n|---|---|\n| 8 | 3 |";
+	const question = {
+		quiz: { type: "check", nodeId: "halving", question: "How many halvings for 16?", options: [{ label: "4", value: "a" }, { label: "8", value: "b" }], explanation: "2^4 = 16.", correctAnswer: "a" },
+		explain: { type: "check", nodeId: "halving", question: "Why log2 n?", correctAnswer: "Halving n down to 1 takes log2 n steps." },
+		ask_user_question: { question: "Shall we go on?", options: [{ label: "Yes", value: "yes" }, { label: "Later", value: "later" }] },
+	};
+	/** The teaching text as the page draws it, when `calls` follow it. */
+	async function drawn(calls: unknown[]): Promise<string> {
+		const turn = {
+			id: "a1", role: "assistant", content: [{ type: "text", text: TEXT }, ...calls], api: "faux", provider: "external", model: "bot-teacher", stopReason: "stop", timestamp: 0,
+			usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } },
+		};
+		const { host, root } = await mount(true, [{ id: "u1", role: "user", content: "Teach me", timestamp: 0 }, turn]);
+		const passages = [...host.querySelectorAll('[data-source-message-id="a1"]')].map((e) => e.innerHTML).join("");
+		await act(async () => root.unmount());
+		host.remove();
+		return passages;
+	}
+
+	it("reads the same in a say and in a quiz, explain or ask", async () => {
+		const said = await drawn([]);
+		for (const part of ["<strong", "<table", "lo = mid + 1", 'data-tex="n/2^k = 1"', "<li"]) assert.ok(said.includes(part), `the say draws ${part}: ${said}`);
+		for (const [name, input] of Object.entries(question)) assert.equal(await drawn([{ type: "toolCall", id: `call_${name}`, name, arguments: input }]), said, name);
+	});
+});

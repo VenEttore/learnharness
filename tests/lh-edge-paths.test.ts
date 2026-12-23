@@ -167,21 +167,21 @@ describe("lh against a server that never answers", () => {
 });
 
 describe("lh lesson new when the save fails", () => {
-	// A read-only chats directory makes the write of the lesson file fail.
-	// Root ignores the mode bits, so the case cannot be staged there.
-	const isRoot = process.getuid?.() === 0;
-
-	it("prints save_failed with no cursor, and a rerun with the same key makes the lesson once", { skip: isRoot && "root ignores a read-only directory" }, async () => {
+	// The routes run in this process, so the failure is staged at the rename
+	// that puts the lesson file in place. A read-only folder cannot stage it
+	// everywhere: Windows ignores a folder's mode bits, and so does root.
+	it("prints save_failed with no cursor, and a rerun with the same key makes the lesson once", async (t) => {
 		fs.mkdirSync(CHATS, { recursive: true });
 		const before = new Set(fs.readdirSync(CHATS));
 		const args = ["lesson", "new", "--title", "Binary search", "--key", "save-fails-1", "--prompt", "Why is binary search fast?"];
-		fs.chmodSync(CHATS, 0o555);
-		let failed;
-		try {
-			failed = await lh(appUrl, args);
-		} finally {
-			fs.chmodSync(CHATS, 0o755);
-		}
+		const realRename = fs.renameSync;
+		const rename = t.mock.method(fs, "renameSync", (from: fs.PathLike, to: fs.PathLike) => {
+			if (path.dirname(String(to)) === CHATS) throw Object.assign(new Error("ENOSPC: no space left on device"), { code: "ENOSPC" });
+			realRename(from, to);
+		});
+		const failed = await lh(appUrl, args);
+		assert.ok(rename.mock.callCount() > 0, "the save got as far as the lesson file");
+		rename.mock.restore();
 		assert.equal(failed.code, 1);
 		assert.equal(failed.lines.length, 1);
 		assert.deepEqual(failed.json, { ok: false, code: "save_failed" }, "a create's save_failed carries no cursor");

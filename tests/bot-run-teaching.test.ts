@@ -131,6 +131,9 @@ describe("teaching questions the page can show", () => {
 			const res = await turn(id, { kind, after: cursor, ...payload });
 			assert.equal(res.status, 200, JSON.stringify(res.body));
 			assert.equal(res.body.ok, true);
+			assert.equal(res.body.openQuestion.tool, kind);
+			assert.deepEqual(res.body.openQuestion.input, payload);
+			assert.equal(res.body.openQuestion.options.length, kind === "quiz" ? QUIZ.options.length : 0);
 			const added = messages(id).slice(before);
 			assert.equal(added.length, 1);
 			assert.equal(res.body.cursor, added[0]!.id);

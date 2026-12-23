@@ -97,7 +97,7 @@ None. Every name and file pair that fails on A also fails on B.
 
 ## Check list: check-baseline.txt
 
-- The file lists the 100 unique names from run B. The names are leaf test names.
+- The file listed the 100 unique names from run B. The names are leaf test names. Ticket 41 corrected two tests and removed their names, so 98 stay: `prints save_failed with no cursor...` and `a bot that also escapes backslashes for bash...`.
 - Run B has 103 failing rows. The 3 extra rows come from repeated titles.
 - Repeated title: "session query and grep count the damaged file as a coverage gap" appears 4 times in chat-list-isolation.test.ts.
 - Order: plain byte order (sort). The linuxdev list orders four 'isolates malformed sideChats' lines differently.
