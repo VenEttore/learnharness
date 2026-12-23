@@ -4,11 +4,11 @@ max_suborchestrators: 1
 destination: One LearnHarness lesson taught by a Grok Bot through lh, with no LearnHarness model calls.
 host: ATHENA (Windows, from 2026-12-23, Matt: linuxdev ran out of memory). Do not start work on linuxdev. Before: linuxdev, ~/code/learnharness.
 live:
-  40 external-teacher-40-bench-35-follow-ups (clientRequestId external-teacher-40-athena-1) running
-touches-locked: 40
+  46 external-teacher-46-submit-retry-after-images (clientRequestId external-teacher-46-1) running
+touches-locked: 46
 reserved-through: 48
 waiting on Matt: nothing
-next: 40 ships -> merge, run the check on feat, then 46 (small, from 41), merge; write the ticket 42 box steps, then "ship it" for main and feat
+next: 46 ships -> merge; write the ticket 42 box steps and the Watcher message; bench; then "ship it" for main and feat
 athena setup 2026-12-23: core.autocrlf=input (checkout was CRLF, now LF); upstream remote and tags added; ~/.agents fast-forwarded 46 commits to 452dd8f and installed; models are now Opus 5.6 / Sonnet 5.6 with cursor available again. Limits: 1 sub-orchestrator, 2 review seats, 1 dev server or full test run at a time.
 baseline 2026-12-23 (Windows, aecd7c9, one run each): clean v0.9.3 98 of 6933 fail; feat e9976e66 103 of 7260 fail (100 names in check-baseline.txt; the linuxdev list is check-baseline-linuxdev.txt; report windows-baseline.md). Fork-only: 2 real (answer-authored-text bash backslash test, lh-edge-paths read-only folder test) and 3 timing-sensitive in custom-provider-restart (pass alone). Full suite takes 21 to 35 min. npx cannot start it (command line too long); check.md now uses node.
 athena smoke: phase-c-smoke.sh is safe on Git Bash since 41 (e33bac6); its changed form has not run on Linux.
@@ -41,6 +41,7 @@ replan 2026-12-22 (Matt: "your pick" on the open items): the bot's chat is the m
 merged 2026-12-22: 36 (c56c426) into local feat without its own bench; code tree equals c56c426. No check rerun: same code as the child's check (5646/5653, 3 failures that clean v0.6.1 also has).
 merged 2026-12-23: 37 (4908720; upstream v0.9.3; 1 round, 0 Act On; seat B on its Cursor fallback; tests/render-bot-run-gates.test.tsx unreviewed; full suite 7231/7260, 25 fail, 4 skipped, same as clean v0.9.3; smoke PASS 125; merge code tree equals 4908720, so no rerun). Dropped as polish: the "Replaced by a later plan" mark. Not run: npm run build, a real browser. npm audit 2 critical (dev only), 16 high, all upstream's.
 merged 2026-12-23: 41 (8810c72; 1 interrogate round, 0 Act On; seat B on its Cursor fallback, no skips; 2 test assertions unreviewed; full suite on ATHENA at e33bac6 7154/7268, 98 fail, all in the baseline; smoke PASS 157; merge code tree equals 8810c72, so no rerun). Guide 1,976 words (was 8,125); 2 commands for each question. Follow-up 46 opened (a retried lh submit after an answer with images).
+merged 2026-12-23: 40 (f871677; interrogate round 1, 1 Act On fixed (a list as the answer), seat B on its Cursor fallback, no skips; full suite on ATHENA at 6ce5d1a 7185/7299, 98 fail, all in the baseline; smoke PASS 157; merge tree equals f871677, so no rerun). 43 (wrong flag type shows "incorrect") dropped by the parent; seat B had called it Act On.
 paused 2026-12-23, history (move off linuxdev; all processes of 40 and 41 stopped):
   40: external-teacher-40-bench-35-follow-ups at 99bba00. Tip commit is unrun WIP tests saved by the parent. Code-review round 1 passed on a7f7013. Interrogate round 1 was open: seat C gave 7 findings (test oracle; edits are in the WIP commit); seat D found that an answer sent as a JSON array passes the shape check, closes the question and drops the pick (base has it too; fix test-first, in progress, product code not changed yet); a string flag should be dropped as the Markdown export does; seat B had no report. The three modified test files were mid-edit, and the red run was slow for an unknown reason (host was out of memory).
   41: external-teacher-41-chat-first at 8c7d079 (clean). Guide under 2,000 words, reference file, openQuestion in turn replies, smoke lesson: built and passing. Code-review round 1: 3 failed passes, all guide wording, fixed. Interrogate round 1 on 8c7d079: seat C 0 findings (ran every guide example); seat A 1 finding, pre-existing, for a follow-up (46): a retried `lh submit` after a page answer with images gives `answered`, not `repeat`; seats B (test oracle) and D (data and state edges) were stopped without a report and need a rerun.

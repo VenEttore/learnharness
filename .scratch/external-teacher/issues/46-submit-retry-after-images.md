@@ -1,6 +1,6 @@
 # 46: `lh submit` calls a saved answer different when it has images
 
-Status: open
+Status: claimed
 Blocked by: 41
 Risk: pre-release
 Gate: none

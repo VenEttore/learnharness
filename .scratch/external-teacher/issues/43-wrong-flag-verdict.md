@@ -1,6 +1,6 @@
 # 43: A stored answer with a wrong flag shows "incorrect"
 
-Status: open
+Status: resolved
 Blocked by: 40
 Risk: pre-release
 Gate: none
@@ -22,3 +22,9 @@ To see it: `NODE_ENV=test node node_modules/tsx/dist/cli.mjs .scratch/external-t
 ## Check
 
 A test that renders the card for the record, red before the fix. Then the command in docs/agents/check.md, compared with check-baseline.txt.
+
+## Comments
+
+### Dropped 2026-12-23, parent
+
+Option 3. No code changed. No known lesson has such a record, no page or `lh` path writes one, and the server refuses the value since ticket 40. The other options change an upstream file or a ticket 40 decision for a record that nobody has. Open this ticket again if a real lesson shows it.
