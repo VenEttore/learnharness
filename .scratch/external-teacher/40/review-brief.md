@@ -19,7 +19,7 @@ Scope: `git diff feat/external-teacher...HEAD` at the SHA in your launch message
 
 **Hardware.** None. **Machine writers.** None.
 
-**Live paths.** `LH_DATA_DIR` and `LH_AUTH_FILE` default to real folders. Every server or script you run sets both to folders inside your worktree's `.seat-tmp`, with `LH_IGNORE_ENV_KEYS=1`. Never sign in to a provider and never call a real model.
+**Live paths.** `LH_DATA_DIR` and `LH_AUTH_FILE` default to real folders. Every server or script you run sets both to folders inside your worktree's `.seat-tmp`, with `LH_IGNORE_ENV_KEYS=1`. Do not set `LH_IGNORE_ENV_KEYS` for the check: some of its tests read that gate, and they fail. Never sign in to a provider and never call a real model.
 
 ## Changed since 778dfa86
 

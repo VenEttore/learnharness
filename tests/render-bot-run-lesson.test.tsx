@@ -336,7 +336,7 @@ describe("a lesson with one wrongly shaped answer record", () => {
 		it(`shows the question, the verdict and the rest of the lesson when ${name}`, async () => {
 			const text = await textOf(lesson({ ...answered, ...fields }));
 			assert.match(text, /Which one is prime\?/);
-			assert.match(text, /correct/);
+			assert.match(text, /(?<!in)correct/);
 			assert.match(text, /Good\. Next, composites\./);
 		});
 	}

@@ -35,7 +35,7 @@ describe("a stored answer whose options is a string", () => {
 	it("the side model's lesson document keeps the question, the verdict and the rest of the lesson", () => {
 		const text = sideChatLessonDocument(lesson({ ...answered, options: "oops" }));
 		assert.match(text, /Which one is prime\?/);
-		assert.match(text, /correct/);
+		assert.match(text, /Verdict: correct\./);
 		assert.match(text, /Next, composites\./);
 	});
 });

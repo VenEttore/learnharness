@@ -110,3 +110,33 @@ Also:
 - Class: each condition in the diff that accepts or refuses. They are: a null field, an absent field, a string pick, a pick with an absent or null value, a missing `answers` list, the good rows of a list with a bad row, the two checks on a skip, a 422 with the code, a 422 with another code, and a 400 for a retry.
 - Test: each condition was changed alone, 11 changes, one run each on ATHENA. 9 turned a test red. The pick with an absent value turned none red. It is now in the test of accepted records, and that change turns the test red. The 400 for a retry is caught by tests/retry-failed-turn.test.ts, which was not in the first run.
 - No condition is left without a test on each side. No product code changed.
+
+### 2026-12-23, sub-orchestrator: interrogate round 1, seat B, on a8f7201c
+
+Seat B, stored records, ran on ATHENA on its fallback (cursor deepseek-v41-flash-1017), because opencode-go is unavailable until 2026-12-25. It read the whole ticket diff, the list refusal included. Its check passed. 1 finding, reproduced in its worktree.
+
+It also reports these results:
+
+- 35 outputs from good records are the same at 017be562 and at a8f7201c.
+- 36 normal answers and skips are all saved as sent.
+- Each of 463 wrong records that the old server could store is read by every reader without an error.
+- A wrong record on disk does not change when the page opens and a new turn is saved.
+
+Act On: none.
+
+Below the bar (B), edge:
+
+- Not fixed here, moved to ticket 43: a stored quiz answer with `correct: "true"` (a string) shows "incorrect" on the page. At 017be562 the page showed "correct". `readableAnswer` leaves the flag out, and the card (components/answered-card.tsx) has no state for an absent verdict. `dontKnow: "true"` and `dismissed: "true"` also show "incorrect". The side model's document and the Markdown export show no verdict for `correct: "true"`.
+- The seat called this Act On. It is below the bar here because no normal run writes such a record: the page and `lh submit` write booleans, the two bench records have a wrong `options` and no wrong flag, and the parsers now refuse the value. The stored record does not change. Each fix changes a decision: that a wrong flag is left out, or how an upstream card shows an old record with no verdict.
+- This adds a fact to the note above, "a stored flag with the wrong type is left out ... This is intended". The page does not say nothing for such a record, as the export does. It says "incorrect".
+
+Found while the finding was checked:
+
+- Fixed: two tests looked for the verdict with `/correct/`, which also matches "incorrect". They now accept only the right verdict. With the verdict changed to false in `readableAnswer`, 8 tests fail. (mechanism: pattern-matches-opposite)
+- Corrected: the brief told seats to set `LH_IGNORE_ENV_KEYS=1` for every script. The check fails with it, because some of its tests read that gate. The brief now excepts the check. (mechanism: brief-env-breaks-check)
+
+Not changed: `answerItem` (src/server/bot-run.ts) throws on a result whose `details` is null. No path stores such a result, and this diff does not touch it.
+
+Counts for round 1: real-use 1, edge 1, doc 0, self-inflicted 0, below the bar from C 6 (test power), cuts 4. Seats not run: B (its primary; the fallback ran).
+
+No product code changed after a8f7201c. Act On is empty, so round 1 closes the review.
