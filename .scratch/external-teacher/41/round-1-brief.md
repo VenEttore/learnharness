@@ -4,7 +4,7 @@ Scope: `git diff 127022f9...<SHA>` on branch `external-teacher-41-chat-first`. T
 
 ## Intent
 
-The learner uses the chat of an outside bot (a Grok Bot), usually on a phone. The bot keeps the lesson in LearnHarness with the `lh` command (`scripts/lh.mjs`, `app/api/external/**`, `src/server/bot-run.ts`). LearnHarness calls no model. The change makes the chat the main path. Each question takes two commands: one turn that carries the last result, the teaching text and the next question, and one `lh submit`. The reply to a turn that asks a question now carries `openQuestion`, so the bot does not need `lh show`. The guide `docs/external-teacher.md` is now a short chat script (8,125 words before, about 1,900 after). Its details moved to the new `docs/external-teacher-reference.md`. An answer or message that has an image now says so.
+The learner uses the chat of an outside bot (a Grok Bot), usually on a phone. The bot keeps the lesson in LearnHarness with the `lh` command (`scripts/lh.mjs`, `app/api/external/**`, `src/server/bot-run.ts`). LearnHarness calls no model. The change makes the chat the main path. Each question takes two commands: one turn that carries the last result, the teaching text and the next question, and one `lh submit`. The reply to a turn that asks a question now carries `openQuestion`, so the bot does not need `lh show`. The guide `docs/external-teacher.md` is now a short chat script (8,125 words before, about 1,970 after). Its details moved to the new `docs/external-teacher-reference.md`. An answer or message that has an image now says so.
 
 ## Behavior to hold
 
@@ -24,6 +24,10 @@ The learner uses the chat of an outside bot (a Grok Bot), usually on a phone. Th
 - After a lost reply, the bot sends the same command again first. It ran `lh show` first before.
 - The learner line goes in chat only. The old guide saved it with `lh say`, and that made new unread teacher text.
 - Second copies of the JSON examples for each kind.
+
+## Open from code-review
+
+Code-review failed three passes, each on sentences in the guides that hold only for some question kinds. Findings and fixes: `round-1-findings.md` in this folder. The last two fixes (12 and 13) have had no review. The ticket's Diagnosis entry has a table of what each kind returns, and `kind-matrix.sh` in this folder prints it from a live server.
 
 ## Threat model and bar
 

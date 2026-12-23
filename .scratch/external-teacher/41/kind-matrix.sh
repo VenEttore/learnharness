@@ -10,7 +10,7 @@ S="$(date +%s)"
 Q='"question":"Q?"'; O='"options":[{"label":"one","value":"a"},{"label":"two","value":"b"}]'
 G='"explanation":"e","correctAnswer":"a"'; T='"type":"check","nodeId":"n1"'
 new() { L=$(lh lesson new --title "m $1" --key "m-$S-$1" | jq -r .id); C=$L; }
-turn() { local r; r=$(lh "$1" "$L" --after "$C" <<<"$2"); C=$(jq -r '.cursor // empty' <<<"$r"); jq -r --arg k "$3" '"turn   \($k): reply=\(keys|join(",")) input.correctAnswer=\(.openQuestion.input|if .==null then "-" else has("correctAnswer") end) options=\(.openQuestion.options|if .==null then "-" else length end)"' <<<"$r"; }
+turn() { local r; r=$(lh "$1" "$L" --after "$C" <<<"$2"); C=$(jq -r '.cursor // empty' <<<"$r"); jq -r --arg k "$3" '"turn   \($k): reply=\(keys|join(",")) input=\(.openQuestion.input|if .==null then "-" else (keys|join(",")) end) options=\(.openQuestion.options|if .==null then "-" else length end)"' <<<"$r"; }
 ans() { local r; r=$(lh submit "$L" --after "$C" <<<"$1"); C=$(jq -r '.cursor // empty' <<<"$r"); jq -r --arg a "$1" '"answer \($a): ok=\(.ok) code=\(.code // "-") item=\((.items // [])[0]|if .==null then "-" else (keys|join(",")) end) correct=\((.items // [])[0].correct)"' <<<"$r"; }
 teach() { turn probe-done '{"assessment":{"strands":[{"strand":"s","assessment":"a"}],"summary":"s"}}' probe-done; turn plan 'graph TD
   n1[One] --> n2[Two]' plan; }

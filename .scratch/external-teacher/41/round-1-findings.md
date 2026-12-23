@@ -24,3 +24,12 @@ Spec: 0 findings.
 | 11 | own sweep | Reference section 2: "After each reply, set `C`". Some replies have no cursor. | fixed |
 
 Spec: 0 findings. The class behind 1 to 4 and 7 to 11 has a Diagnosis entry in the ticket, with a table of what is true for each kind. `kind-matrix.sh` in this folder produces that table from a live server.
+
+## Code-review pass 3 on 87ca6d26: failed
+
+| # | Axis | Finding | Disposition |
+|---|---|---|---|
+| 12 | Standards, hard | Guide section 3: `openQuestion.input` has "the `explanation` and `correctAnswer` in it". Only `probe` and `quiz` have both. | fixed, not reviewed |
+| 13 | Standards, hard | Reference section 4: one recovery for `no_open_question` and `bad_after`. With a later cursor, the answer can go to a newer question. | fixed, not reviewed |
+
+Spec: 0 findings.

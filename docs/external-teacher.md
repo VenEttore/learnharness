@@ -43,7 +43,7 @@ To resume a lesson, run `lh show "$L"`. It returns the phase, the plan, the open
 1. **Ask.** Run one question command. Its `text` field carries everything you want to say before the question: the result of the last answer, then the next piece of teaching. Use Markdown, `$...$` math, and as many paragraphs as you need.
 2. **Send one chat message**, built from the reply:
    - your `text`, then the question.
-   - the options from `openQuestion.options`, as `number. label`, in that order. LearnHarness shuffles them for `probe` and `quiz`, so your own order is wrong. Show no `value`, and never copy from `openQuestion.input`: it is your own command back, with the `explanation` and `correctAnswer` in it.
+   - the options from `openQuestion.options`, as `number. label`, in that order. LearnHarness shuffles them for `probe` and `quiz`, so your own order is wrong. Show no `value`, and never copy from `openQuestion.input`: it is your own command back, and it can hold the answer.
    - the widget that collects the answer, in this same message. Only your main chat agent can raise a widget.
 3. **Wait** for the learner.
 4. **Save** the answer with `lh submit`. Do it silently, with no "got it, saving".

@@ -199,7 +199,8 @@ A skip is `{"skip":true}`, alone.
 | `invalid` | The answer does not fit the question: a pick without a confidence, a pick out of range, a field the question does not take. `problems` says what; `options` lists the card's numbers and labels. |
 | `unread_input` | The learner typed something after `--after`. Read `items`, then submit again with the new `cursor`. A message typed in the instant between `lh submit`'s read and its save is not caught: the answer is saved, and the message comes back in the reply's `items`, so read them before you grade. |
 | `answered` | The question already has a different answer or skip, saved on the page or by an earlier submit. `saved` shows it as the stored answer reads, with `index` and `label` per pick. |
-| `no_open_question`, `bad_after` | No question was open at `--after`, or `--after` is not in this lesson. Use the cursor from the reply that posted the question, or a later one. |
+| `bad_after` | `--after` is not a message in this lesson. Use the reply's `cursor`, after reading its `items`. |
+| `no_open_question` | No question was open at `--after`, or you posted a turn after the question. Run `lh answer "$L"` and look at `openQuestion` before you submit again: with a later cursor, the answer is saved to the question that is open now, which can be a newer one. |
 | `refused` | The page route refused the save; `error` says why. |
 
 A retry is safe. Rerun the same `lh submit` with the same `--after`, or with a cursor `lh show` gave you since, before you reply to the answer: when the first one landed, the reply has `"repeat":true` and nothing is saved again. The rerun must send the same body, `thinking` included. A different body gets `answered`, even with the answer's own `--after`.

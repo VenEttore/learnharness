@@ -76,3 +76,13 @@ Test: `.scratch/external-teacher/41/kind-matrix.sh` runs each turn kind and each
 | reply has `cursor` | replies from LearnHarness about this lesson | replies that `lh` makes, `not_found` |
 
 Then each sentence with "every", "always", "never", "all", "any", "only", "nothing" or "no", and each sentence about a reply field, was compared with this table: all of the guide, and sections 2 to 5 of the reference. This found one more: the reference told the bot to set `C` after each reply. The new sentences of this fix were compared with the table too.
+
+### 2026-12-23, sub-orchestrator: code-review round 1 pass 3 on 87ca6d26: failed
+
+Standards (SWE-2.1): 2 findings, both hard. Spec (SWE-2.1): 0 findings.
+
+- Fixed: the new sentence about `openQuestion.input` said that it has `explanation` and `correctAnswer`. An `ask` has none of them, and a `recall` or `explain` has no `explanation`. The guide now says that it can hold the answer. The refusal table for `lh submit` in the reference still had one recovery for `bad_after` and `no_open_question`. It now has a row for each. (mechanism: guide-general-statement)
+
+The Diagnosis said that the new sentences were compared with the table. That comparison missed `explanation`, because the table had no row for it. `kind-matrix.sh` now prints all the fields of `openQuestion.input`: `probe` and `quiz` have `explanation` and `correctAnswer`, `recall` and `explain` have `correctAnswer` only, `ask` has none of them.
+
+Three passes failed, so the interrogate round is next, with these findings in its brief.
